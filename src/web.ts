@@ -13,7 +13,7 @@
  * 面板要的是「事件列表 + 增删改」，所以这一层不做自己的状态：每次请求都问
  * CalDAV 服务器要，服务器就是唯一真相。缓存的只有 service 实例（token 复用）。
  */
-import { ConfigError, CONNECTION_DISABLED_MESSAGE, resolveConfig, type CalendarConfig } from './config.js'
+import { buildCaldavUrl, ConfigError, CONNECTION_DISABLED_MESSAGE, resolveBasicPassword, resolveConfig, type CalendarConfig } from './config.js'
 import { CalendarSettingsSchema, SETTINGS_NAMESPACE, draftToConfig, validateSettingsValue, type CalendarSettingsValue } from './settings.js'
 import { createConnectionService, connectionCollections } from './connections.js'
 import { discoverICloud } from './icloud.js'
@@ -80,6 +80,29 @@ export interface CalendarSettingsFace {
   read(): Record<string, unknown>
   descriptor(): { revision?: number; user?: Record<string, unknown> } | undefined
   replace(value: Record<string, unknown>, revision: number): Promise<void>
+}
+
+export function storedConnectionConfig(face?: CalendarSettingsFace): CalendarConfig {
+  const stored = face?.read()
+  const config = draftToConfig(stored)
+  if (face?.kind === 'file' && typeof stored?.passwordFile === 'string' && stored.passwordFile.trim()) {
+    config.passwordFile = stored.passwordFile
+  }
+  return config
+}
+
+function assertPersonPasswordDestination(current: CalendarConfig, next: CalendarConfig): void {
+  if (!current.perUser || !current.passwordFile) return
+  const provider = current.provider ?? 'custom'
+  if (provider === (next.provider ?? 'custom') && (current.proxyUrl ?? '') === (next.proxyUrl ?? '')) {
+    if (current.caldavUrl === next.caldavUrl && current.host === next.host) return
+    try {
+      const before = new URL(buildCaldavUrl(current, provider))
+      const after = new URL(buildCaldavUrl(next, provider))
+      if (['http:', 'https:'].includes(before.protocol) && before.origin === after.origin) return
+    } catch { /* An incomplete endpoint cannot authorize a new destination. */ }
+  }
+  throw new ConfigError('此密码文件的服务商、服务器和代理须由管理员配置。 / Contact the administrator to change the provider, server or proxy for this password file.')
 }
 
 /**
@@ -248,9 +271,7 @@ export class CalendarSettingsBackend {
     this.ensureSettings()
     const source = this.options.config
     const base = (typeof source === 'function' ? source() : source) ?? {}
-    const stored = this.settings?.read?.()
-    if (stored === undefined || stored === null) return base
-    return { ...base, ...draftToConfig(stored as Partial<CalendarSettingsValue>) }
+    return { ...base, ...storedConnectionConfig(this.settings) }
   }
 
   /** Internal getter shared with the authenticated import carrier. Never sent to the browser. */
@@ -323,7 +344,7 @@ export class CalendarSettingsBackend {
       clientId: text('clientId'),
       tokenUrl: text('tokenUrl'),
       proxyUrl: text('proxyUrl'),
-      hasPassword: hasCredential('password', 'DSH_CALENDAR_PASSWORD'),
+      hasPassword: resolveBasicPassword(effective, env) !== undefined,
       hasClientSecret: hasCredential('clientSecret', 'DSH_CALENDAR_CLIENT_SECRET'),
       hasRefreshToken: hasCredential('refreshToken', 'DSH_CALENDAR_REFRESH_TOKEN'),
     }
@@ -341,7 +362,7 @@ export class CalendarSettingsBackend {
   private proposed(draft: Record<string, unknown>): { stored: Record<string, unknown>; config: CalendarConfig } {
     const storedValue = ((this.settings?.read?.() ?? {}) as Record<string, unknown>)
     // Policy/collection metadata is server-owned and never comes from form input.
-    const policy = Object.fromEntries(['readOnly', 'calendars', 'writeCalendar'].filter(key => Object.hasOwn(storedValue, key)).map(key => [key, storedValue[key]]))
+    const policy = Object.fromEntries(['readOnly', 'calendars', 'writeCalendar', 'passwordFile'].filter(key => Object.hasOwn(storedValue, key)).map(key => [key, storedValue[key]]))
     const current = this.configOf()
     const stored = {
       ...policy,
@@ -353,6 +374,7 @@ export class CalendarSettingsBackend {
     // previous live/profile value until replace() commits, so do not let the
     // pre-save probe silently reuse a secret the user is clearing.
     for (const key of CONNECTION_KEYS) if (draft[key] === null) delete (config as Record<string, unknown>)[key]
+    assertPersonPasswordDestination(current, config)
     return { stored, config }
   }
 
@@ -478,8 +500,9 @@ export class CalendarSettingsBackend {
         && config.username?.trim().toLowerCase() === current.username?.trim().toLowerCase()
       const password = typeof draft.password === 'string' && draft.password.trim()
         ? draft.password : sameAccount ? current.password : undefined
-      const env = sameAccount ? this.options.env ?? process.env : {}
-      return { calendars: await discoverICloud({ ...config, password }, env, signal) }
+      const env = sameAccount && !config.perUser ? this.options.env ?? process.env : {}
+      const passwordFile = sameAccount ? current.passwordFile : undefined
+      return { calendars: await discoverICloud({ ...config, password, passwordFile }, env, signal) }
     }
     if (action === 'testConnection') {
       const { config } = this.proposed(connectionDraft(body))

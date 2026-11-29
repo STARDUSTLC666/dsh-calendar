@@ -96,6 +96,9 @@ test('Config：连接字段全部 volatile，三个凭据标 secret，且不给�
     assert.equal(refs[root.dict[field]].meta.role, 'secret', field + ' 要按凭据处理（不回传、不进日志）');
   }
   assert.equal(refs[root.dict.provider].meta.role, undefined, 'provider 不是凭据');
+  const file = refs[root.dict.passwordFile];
+  assert.equal(file.meta.role, 'secret');
+  assert.notEqual(file.meta.volatile, true, 'the host form must not edit a server-side file path');
 });
 
 test('liveConfig：活引用摊平成值，老宿主的字面量原样通过', () => {

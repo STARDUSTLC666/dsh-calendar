@@ -44,7 +44,7 @@ Harness 0.1.7 及以上通过宿主设置服务写入 profile 中的 `calendar` 
 - `provider`：google | icloud | nextcloud | custom
 - `caldavUrl`：完整日历集合 URL（custom / icloud 必填；google / nextcloud 也可手填覆盖预设）
 - `authMethod`：`basic` | `oauth`；Google 默认且必须为 `oauth`，其他 provider 默认 `basic`。其他 OAuth 服务器需显式设置 `oauth`，不会因环境中存在 Google 凭据而自动切换。
-- `username` / `password`：仅 Basic 认证必需。iCloud 请用应用专用密码；密码推荐用环境变量 `DSH_CALENDAR_PASSWORD`。**Google CalDAV 不接受任何 Basic 密码，包括应用专用密码。**
+- Basic 认证需要 `username`，密码依次从 `password`、管理员指定的 `passwordFile`、环境变量 `DSH_CALENDAR_PASSWORD` 读取。文件须为可读的普通文件，最大 4 KiB，末尾换行会自动去掉。多人模式下，管理员在个人连接记录中指定文件、服务商、服务器和代理，用户可以在同一台服务器上切换日历。个人连接不会继承宿主账号的环境变量。iCloud 需要应用专用密码，Google CalDAV 需要 OAuth。
 - `clientId` / `clientSecret` / `refreshToken`：OAuth 必需；分别支持 `DSH_CALENDAR_CLIENT_ID` / `DSH_CALENDAR_CLIENT_SECRET` / `DSH_CALENDAR_REFRESH_TOKEN`。非空配置值优先于环境变量。请勿把密钥或令牌提交到 Git。
 - `tokenUrl`：可用 `DSH_CALENDAR_TOKEN_URL`；Google 默认 `https://oauth2.googleapis.com/token`，其他 OAuth 服务必填。OAuth 的 tokenUrl 与 caldavUrl 必须为不含内嵌账号密码、查询参数或片段的 HTTPS 地址。
 - `proxyUrl`：可选 HTTP 代理地址（如 http://127.0.0.1:7890）；令牌刷新和 CalDAV 请求共用该代理。可直连时无需填写。

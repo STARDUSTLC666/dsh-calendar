@@ -51,6 +51,7 @@ export interface CalendarSettingsFace {
     } | undefined;
     replace(value: Record<string, unknown>, revision: number): Promise<void>;
 }
+export declare function storedConnectionConfig(face?: CalendarSettingsFace): CalendarConfig;
 /**
  * 由一个「宿主 settings provider + 可选 scope」拼出面板要的读写面。
  *

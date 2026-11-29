@@ -1,9 +1,3 @@
-/**
- * 日历插件配置解析：provider 预设 + 手填 URL，全部在调用时惰性解析。
- * 配置缺失绝不阻止插件加载，只在工具 execute 时抛出带中文指引的错误。
- *
- * @module dsh-calendar/config
- */
 /** 支持的 provider 预设。 */
 export type CalendarProvider = 'google' | 'icloud' | 'nextcloud' | 'custom';
 export type CalendarAuthMethod = 'basic' | 'oauth';
@@ -46,6 +40,8 @@ export interface CalendarConfig {
     username?: string;
     /** Basic 密码；支持 DSH_CALENDAR_PASSWORD。iCloud 请用应用专用密码；Google 不支持 Basic。 */
     password?: string;
+    /** File holding the Basic password, read on the server when a connection is built. Used when `password` is empty. */
+    passwordFile?: string;
     /** google 默认 oauth，其他 provider 默认 basic；Google 不允许 basic。 */
     authMethod?: CalendarAuthMethod;
     /** OAuth 客户端 ID；也可用 DSH_CALENDAR_CLIENT_ID。 */
@@ -101,6 +97,7 @@ export declare function resolveConfig(config: CalendarConfig | undefined, env?: 
 export declare function resolveAuthMethod(config: CalendarConfig | undefined): CalendarAuthMethod;
 /** OAuth 凭据与 Bearer token 仅允许发往无 URL 内嵌凭据的 HTTPS 端点。 */
 export declare function validateOAuthUrl(value: string, field: string): void;
+export declare function resolveBasicPassword(config: CalendarConfig | undefined, env: NodeJS.ProcessEnv): string | undefined;
 /** 独立解析认证，供离线健康检查复用；不会发起网络请求或回显凭据。 */
 export declare function resolveCredentials(config: CalendarConfig | undefined, env?: NodeJS.ProcessEnv): Pick<ResolvedConfig, 'username' | 'password' | 'oauth'>;
 /** 依据 provider 预设或手填字段拼出日历集合 URL。 */
