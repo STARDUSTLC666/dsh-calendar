@@ -551,7 +551,11 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
         }
         /** 事件排序：全天在前，然后按开始时间。 */
         function sortForDisplay(events) {
+            // Day first, then all-day before timed, then start time: an all-day event only leads its own day.
             return events.slice().sort((a, b) => {
+                const day = startOfDay(startDate(a)) - startOfDay(startDate(b));
+                if (day !== 0)
+                    return day;
                 if (a.allDay !== b.allDay)
                     return a.allDay ? -1 : 1;
                 return startDate(a) - startDate(b);

@@ -184,3 +184,12 @@ test('resizeSlot：只吸附位移量，且允许拖过午夜', () => {
   assert.equal(resizeSlot(fifty, 24 * 60, 15).durationMinutes, 24 * 60, '上限 24 小时');
   assert.equal(resizeSlot(fifty, -600, 15).durationMinutes, 15, '下限 15 分钟');
 });
+
+test('sortForDisplay: an all-day event leads its own day only, not every day before it', () => {
+  const { sortForDisplay } = internals;
+  const laterAllDay = { uid: 'a', summary: 'Holiday', start: '2026-09-21', end: '2026-09-22', allDay: true };
+  const earlierTimed = { ...timedEvent('2026-09-19', 10, 0, 30), uid: 'b' };
+  const sameDayTimed = { ...timedEvent('2026-09-21', 9, 0, 30), uid: 'c' };
+  const order = sortForDisplay([sameDayTimed, laterAllDay, earlierTimed]).map((event) => event.uid);
+  assert.deepEqual(order, ['b', 'a', 'c']);
+});
