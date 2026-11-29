@@ -97,8 +97,7 @@ export declare function resolveConfig(config: CalendarConfig | undefined, env?: 
 export declare function resolveAuthMethod(config: CalendarConfig | undefined): CalendarAuthMethod;
 /** OAuth 凭据与 Bearer token 仅允许发往无 URL 内嵌凭据的 HTTPS 端点。 */
 export declare function validateOAuthUrl(value: string, field: string): void;
-/** Password kept in `passwordFile` (trailing whitespace trimmed); a missing, oversized or unreadable file counts as no password. */
-export declare function passwordFromFile(file: string | undefined): string | undefined;
+export declare function resolveBasicPassword(config: CalendarConfig | undefined, env: NodeJS.ProcessEnv): string | undefined;
 /** 独立解析认证，供离线健康检查复用；不会发起网络请求或回显凭据。 */
 export declare function resolveCredentials(config: CalendarConfig | undefined, env?: NodeJS.ProcessEnv): Pick<ResolvedConfig, 'username' | 'password' | 'oauth'>;
 /** 依据 provider 预设或手填字段拼出日历集合 URL。 */

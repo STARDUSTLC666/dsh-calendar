@@ -37,7 +37,8 @@ export const Config: z = z.object({
   caldavUrl: z.string().volatile(),
   username: z.string().volatile(),
   password: z.string().role('secret').volatile(),
-  passwordFile: z.string().volatile(),
+  // Only the operator can supply a local path. Keep it out of the host's live form.
+  passwordFile: z.string().role('secret'),
   host: z.string().volatile(),
   user: z.string().volatile(),
   calendar: z.string().volatile(),

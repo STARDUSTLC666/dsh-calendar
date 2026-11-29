@@ -4,7 +4,7 @@
  *
  * @module dsh-calendar/config
  */
-import { readFileSync, statSync } from 'node:fs'
+import { closeSync, constants, fstatSync, openSync, readSync } from 'node:fs'
 
 /** 支持的 provider 预设。 */
 export type CalendarProvider = 'google' | 'icloud' | 'nextcloud' | 'custom'
@@ -159,14 +159,35 @@ export function validateOAuthUrl(value: string, field: string): void {
   throw new ConfigError('dsh-calendar 的 OAuth ' + field + ' 必须是有效的 HTTPS 地址，且不能包含账号、密码、查询参数或片段。')
 }
 
-/** Password kept in `passwordFile` (trailing whitespace trimmed); a missing, oversized or unreadable file counts as no password. */
-export function passwordFromFile(file: string | undefined): string | undefined {
+const maxPasswordFileBytes = 4096
+
+function passwordFromFile(file: string | undefined): string | undefined {
   const path = nonEmpty(file)
   if (path === undefined) return undefined
   try {
-    if (statSync(path).size > 4096) return undefined
-    return nonEmpty(readFileSync(path, 'utf8').trim())
+    // Inspect and read the same open file, including when a secret mount rotates a symlink.
+    const fd = openSync(path, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0))
+    try {
+      const stat = fstatSync(fd)
+      if (!stat.isFile() || stat.size > maxPasswordFileBytes) return undefined
+      const bytes = Buffer.alloc(maxPasswordFileBytes + 1)
+      let length = 0
+      while (length < bytes.length) {
+        const count = readSync(fd, bytes, length, bytes.length - length, null)
+        if (count === 0) break
+        length += count
+      }
+      if (length > maxPasswordFileBytes) return undefined
+      const password = bytes.toString('utf8', 0, length).replace(/[\r\n]+$/, '')
+      return password.trim() ? password : undefined
+    } finally {
+      closeSync(fd)
+    }
   } catch { return undefined }
+}
+
+export function resolveBasicPassword(config: CalendarConfig | undefined, env: NodeJS.ProcessEnv): string | undefined {
+  return nonEmpty(config?.password) ?? passwordFromFile(config?.passwordFile) ?? nonEmpty(env.DSH_CALENDAR_PASSWORD)
 }
 
 /** 独立解析认证，供离线健康检查复用；不会发起网络请求或回显凭据。 */
@@ -194,7 +215,7 @@ export function resolveCredentials(
     return { username: nonEmpty(config?.username) ?? '', password: '', oauth: { tokenUrl, clientId, clientSecret, refreshToken } }
   }
   const username = nonEmpty(config?.username)
-  const password = nonEmpty(config?.password) ?? passwordFromFile(config?.passwordFile) ?? nonEmpty(env.DSH_CALENDAR_PASSWORD)
+  const password = resolveBasicPassword(config, env)
 
   if (username === undefined) {
     throw new ConfigError(

@@ -144,15 +144,22 @@ test('passwordFile 提供 Basic 密码：去掉结尾换行，password 优先于
   const directory = mkdtempSync(join(tmpdir(), 'dsh-calendar-pw-'))
   try {
     const file = join(directory, 'app-password')
-    writeFileSync(file, 'from-file\n', { mode: 0o600 })
+    writeFileSync(file, ' from-file \r\n', { mode: 0o600 })
     const base = { provider: 'custom', username: 'u', caldavUrl: 'https://x/', passwordFile: file }
-    assert.equal(resolveConfig(base, { DSH_CALENDAR_PASSWORD: 'env-pass' }).password, 'from-file')
+    assert.equal(resolveConfig(base, { DSH_CALENDAR_PASSWORD: 'env-pass' }).password, ' from-file ')
     assert.equal(resolveConfig({ ...base, password: 'explicit' }, {}).password, 'explicit')
     assert.throws(
       () => resolveConfig({ ...base, passwordFile: join(directory, 'missing') }, {}),
       (error) => error instanceof ConfigError && /密码/.test(error.message),
     )
-    writeFileSync(file, 'x'.repeat(5000))
+    writeFileSync(file, 'x'.repeat(4096))
+    assert.equal(resolveConfig(base, {}).password.length, 4096)
+    writeFileSync(file, 'x'.repeat(4097))
     assert.throws(() => resolveConfig(base, {}), (error) => error instanceof ConfigError)
+    for (const path of [file, directory, join(directory, 'missing')]) {
+      assert.equal(resolveConfig({ ...base, passwordFile: path }, { DSH_CALENDAR_PASSWORD: 'fallback' }).password, 'fallback')
+    }
+    writeFileSync(file, '\r\n')
+    assert.equal(resolveConfig(base, { DSH_CALENDAR_PASSWORD: 'fallback' }).password, 'fallback')
   } finally { rmSync(directory, { recursive: true, force: true }) }
 })

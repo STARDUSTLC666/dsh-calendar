@@ -11,8 +11,8 @@ import { registerUpdates } from '@stardustlc/dsh-updates'
 
 import { resolveConfig, type CalendarConfig, type CalendarToolName } from './config.js'
 import { buildCalendarTools, type CalendarToolDefinition } from './tools.js'
-import { CalendarSettingsSchema, SETTINGS_NAMESPACE, toCalendarConfig, toSettingsBase, validateSettingsValue, type CalendarSettingsValue } from './settings.js'
-import { CalendarSettingsBackend, installCalendarSettingsWeb, CONNECTION_KEYS, hostFormsFaceOf, settingsFaceOf, type CalendarSettingsFace } from './web.js'
+import { CalendarSettingsSchema, SETTINGS_NAMESPACE, toSettingsBase, validateSettingsValue, type CalendarSettingsValue } from './settings.js'
+import { CalendarSettingsBackend, installCalendarSettingsWeb, CONNECTION_KEYS, hostFormsFaceOf, settingsFaceOf, storedConnectionConfig, type CalendarSettingsFace } from './web.js'
 import { connectionFile, readConnectionFile, writeConnectionFile } from './store.js'
 import { Config as ConfigSchema, liveConfig } from './host-config.js'
 import { CalendarImportBackend } from './import-web.js'
@@ -170,7 +170,7 @@ export function apply(ctx: CalendarPluginContext, config?: CalendarConfig | null
   // 面板把连接配置写进 settings 之后，工具的下一次调用就该用新配置 —— 所以工具与面板
   // 拿到的是一个 getter，而不是启动时那一份静态对象。
   const attached = attachSettings(ctx, cfg)
-  const configOf = (): CalendarConfig => ({ ...cfg, ...toCalendarConfig(attached.face.read() as Partial<CalendarSettingsValue> | undefined, null) })
+  const configOf = (): CalendarConfig => ({ ...cfg, ...storedConnectionConfig(attached.face) })
 
   const personFaces = new Map<string, CalendarSettingsFace>()
   const identityProvider = (): RequestIdentityLike | undefined => {
@@ -223,7 +223,7 @@ export function apply(ctx: CalendarPluginContext, config?: CalendarConfig | null
     service.on?.('dispose', clearAttachments)
   })
   const backend = new CalendarSettingsBackend({
-    config: () => ({ ...configOf(), perUser: false }),
+    config: () => ({ ...cfg, perUser: false }),
     ctx,
     settings: attached.face,
     settingsBase: toSettingsBase(cfg),

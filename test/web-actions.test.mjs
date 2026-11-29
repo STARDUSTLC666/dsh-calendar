@@ -15,10 +15,14 @@ import { attachSettings } from '../lib/index.js';
 import { readConnectionFile, writeConnectionFile } from '../lib/store.js';
 
 test('iCloud discovery rejects a stored password from another account without contacting the network', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'dsh-calendar-icloud-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const file = join(directory, 'previous-account');
+  writeFileSync(file, 'fixture-file-only');
   let requested = false;
   t.mock.method(globalThis, 'fetch', async () => { requested = true; throw new Error('Unexpected request'); });
   const backend = new CalendarSettingsBackend({
-    config: { provider: 'icloud', username: 'previous@example.test', password: 'fixture-only' },
+    config: { provider: 'icloud', username: 'previous@example.test', password: 'fixture-only', passwordFile: file },
   });
   const response = makeRes();
   await backend.handle(makeReq({ body: {
@@ -296,9 +300,6 @@ test('连接摘要识别环境中的 Basic 密码，留空草稿仍保留环境�
 });
 
 test('连接摘要把 passwordFile 算作已配置密码，且不回传其内容', async () => {
-  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
-  const { tmpdir } = await import('node:os');
-  const { join } = await import('node:path');
   const directory = mkdtempSync(join(tmpdir(), 'dsh-calendar-pw-'));
   try {
     const file = join(directory, 'app-password');
@@ -312,7 +313,13 @@ test('连接摘要把 passwordFile 算作已配置密码，且不回传其内容
     assert.equal(res.state.body.value.configured, true);
     assert.equal(res.state.body.value.hasPassword, true);
     assert.equal(res.state.raw.includes('fixture-file-password'), false);
-    assert.equal(res.state.raw.includes(file), false, 'the path is not sent to the browser either');
+    assert.equal(res.state.raw.includes(JSON.stringify(file).slice(1, -1)), false, 'the path is not sent to the browser either');
+    const settings = { kind: 'file', read: () => ({ passwordFile: file }) };
+    const fallback = new CalendarSettingsBackend({
+      settings, env: {}, config: { provider: 'custom', caldavUrl: 'https://calendar.example/dav/', username: 'fixture' },
+    });
+    assert.equal(fallback.connection().configured, true);
+    assert.equal(fallback.connection().hasPassword, true);
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
 
