@@ -1,5 +1,10 @@
 # 更新记录
 
+## 0.21.9 (2026-11-29)
+
+- CalDAV Basic 认证支持管理员配置的 `passwordFile`。密码文件最大 4 KiB，轮换后下次调用即生效。多人模式下，个人表单可以在管理员指定的服务器上选择日历。iCloud 发现日历时按账号使用凭据。
+- CalDAV Basic authentication can read an operator-provided `passwordFile` of up to 4 KiB. The next call picks up a rotated file. Personal connections keep the administrator's server and proxy, and iCloud discovery uses credentials for the selected account.
+
 ## 0.21.8 (2026-11-28)
 
 - 窄屏下日历工具栏会换行，配色按钮保持可见并可触控。
