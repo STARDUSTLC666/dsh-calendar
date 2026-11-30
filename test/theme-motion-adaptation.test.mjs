@@ -453,7 +453,12 @@ test('a read-only connection shows no create, import or edit controls', async ()
     const row = container.querySelector('[data-dsh-row]');
     assert.ok(row, 'events are still listed');
     assert.equal(row.querySelector('.dsh-row-actions'), null, 'no edit button on the row');
-    assert.ok(row.querySelector('button'), 'the row still opens the event for reading');
+    await react.act(async () => { row.querySelector('button').click(); });
+    const detail = container.querySelector('[role="dialog"]');
+    assert.ok(detail, 'the row opens read-only details');
+    assert.match(detail.textContent, /Read only review/);
+    assert.doesNotMatch(label(detail), /编辑|Edit|保存|Save|删除|Delete/);
+    assert.equal(detail.querySelector('input'), null);
   } finally {
     await unmount();
   }

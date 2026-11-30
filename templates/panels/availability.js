@@ -226,7 +226,7 @@ function AvailabilityPanel({ anchor, onChoose, onClose, onBusy }) {
             ),
             result.count ? h("ol", { className: styles.slotGrid }, result.slots.map(slot => h("li", { className: styles.slotCard, "data-dsh-card": "", key: slot.start },
                 h("span", { className: styles.slotRange }, format(slot.start) + " — " + format(slot.end)),
-                h(Btn, { variant: "primary", onClick: () => onChoose(slot) }, text("用此时段新建", "Create with this time"))
+                onChoose ? h(Btn, { variant: "primary", onClick: () => onChoose(slot) }, text("用此时段新建", "Create with this time")) : null
             ))) : h("p", { role: "status" }, text(
                 "查询范围内没有符合条件的空闲时段。可缩短时长、减少缓冲或调整工作时间后重试。",
                 "No available times match. Try a shorter duration, less buffer or different working hours."

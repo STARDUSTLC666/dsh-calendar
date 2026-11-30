@@ -112,7 +112,7 @@ function DeleteEventButton({ event, busy, readOnly, confirmDelete, setConfirmDel
         : h(Btn, { variant: "danger", icon: "trash", disabled: busy || readOnly, onClick: () => setConfirmDelete(true) }, t("action.delete"));
 }
 
-function EventReview({ event, onClose, onEdit, onDelete, busy, confirmDelete, setConfirmDelete, events, readOnly }) {
+function EventReview({ event, onClose, onEdit, onDelete, busy, confirmDelete, setConfirmDelete, events, readOnly, demo }) {
     const seriesCount = event.isOccurrence ? events.filter(e => e.uid === event.uid && e.seriesStart === event.seriesStart).length : 0;
     const details = [
         event.rrule && [t("repeat.recurring"), humanRepeat(event.rrule) + " · " + event.rrule],
@@ -131,11 +131,12 @@ function EventReview({ event, onClose, onEdit, onDelete, busy, confirmDelete, se
         confirmDelete ? h("p", { className: clsx(styles["dshc-alert"], styles.warn) },
             t(isRecurring(event) ? "confirm.deleteSeries" : "confirm.delete", { name: event.summary })) : null
     );
+    const showWriteActions = !readOnly || demo === true;
     const footer = h("div", { className: styles["dshc-actions"] },
         h(CopyEventId, { uid: event.uid }),
         h("span", { className: styles["dshc-spacer"] }),
-        h(DeleteEventButton, { event, busy, readOnly, confirmDelete, setConfirmDelete, onDelete }),
-        h(Btn, { variant: "primary", onClick: () => onEdit(event), disabled: busy || readOnly }, t("action.edit"))
+        showWriteActions ? h(DeleteEventButton, { event, busy, readOnly, confirmDelete, setConfirmDelete, onDelete }) : null,
+        showWriteActions ? h(Btn, { variant: "primary", onClick: () => onEdit(event), disabled: busy || readOnly }, t("action.edit")) : null
     );
     return h(Dlg, {
         open: true, review: true, title: event.summary,
