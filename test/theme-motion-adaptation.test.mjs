@@ -12,7 +12,7 @@ if (!SOURCE.includes('return module.exports;')) {
 }
 const PATCHED = SOURCE.replace('return module.exports;', EXPOSE + '\nreturn module.exports;');
 
-async function mountEnv({ withHostModal = false, darkHost = false, events = [], scheduleTour } = {}) {
+async function mountEnv({ withHostModal = false, darkHost = false, events = [], scheduleTour, readOnly = false } = {}) {
   const dom = new JSDOM('<!doctype html><html><body></body></html>', {
     pretendToBeVisual: true,
     url: 'http://localhost/',
@@ -23,7 +23,7 @@ async function mountEnv({ withHostModal = false, darkHost = false, events = [], 
   win.fetch = async (_url, init) => {
     const body = init?.body ? JSON.parse(String(init.body)) : {};
     if (body.action === 'connection') {
-      return { ok: true, status: 200, json: async () => ({ ok: true, value: { configured: true, provider: 'custom', caldavUrl: 'https://example.test/dav', username: 'u' } }) };
+      return { ok: true, status: 200, json: async () => ({ ok: true, value: { configured: true, provider: 'custom', caldavUrl: 'https://example.test/dav', username: 'u', ...(readOnly ? { readOnly: true } : {}) } }) };
     }
     return { ok: true, status: 200, json: async () => ({ ok: true, value: { count: events.length, start: '', end: '', events } }) };
   };
@@ -425,6 +425,35 @@ test('v3 header, sliding tab indicator, resizable split sidebar, shimmer skeleto
     assert.ok(row, 'Agenda view renders [data-dsh-row]');
     assert.ok(row.querySelector('.dsh-pixel-cursor'), 'Agenda row includes pixel8bit cursor');
     assert.ok(row.querySelector('.dsh-row-actions'), 'Agenda row includes .dsh-row-actions');
+  } finally {
+    await unmount();
+  }
+});
+
+test('a read-only connection shows no create, import or edit controls', async () => {
+  const now = new Date();
+  const start = new Date(now.getTime() + 3600000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const end = new Date(now.getTime() + 5400000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const events = [{ uid: 'evt-ro', summary: 'Read only review', start, end, allDay: false }];
+  const label = (container) => [...container.querySelectorAll('button')].map(b => b.textContent).join('|');
+  const writable = await mountEnv({ events });
+  const writableView = await writable.render(writable.react.createElement(writable.probe.CalendarPanel, { workbench: true }));
+  try {
+    assert.match(label(writableView.container), /新建|New event/, 'a writable calendar offers New event');
+    assert.match(label(writableView.container), /导入|Import/, 'a writable calendar offers Import');
+  } finally {
+    await writableView.unmount();
+  }
+  const { win, react, probe, render } = await mountEnv({ events, readOnly: true });
+  const { container, unmount } = await render(react.createElement(probe.CalendarPanel, { workbench: true }));
+  try {
+    assert.doesNotMatch(label(container), /新建|New event|快速新建|Quick add|导入|Import/, 'no write buttons on a read-only calendar');
+    const agendaTab = [...container.querySelectorAll('[role="tab"]')].find(t => t.textContent.includes('议程'));
+    await react.act(async () => { agendaTab.click(); });
+    const row = container.querySelector('[data-dsh-row]');
+    assert.ok(row, 'events are still listed');
+    assert.equal(row.querySelector('.dsh-row-actions'), null, 'no edit button on the row');
+    assert.ok(row.querySelector('button'), 'the row still opens the event for reading');
   } finally {
     await unmount();
   }
