@@ -1,5 +1,12 @@
 # 更新记录
 
+## 0.21.10 (2026-11-30)
+
+- 议程按日期顺序显示，同一天内全天日程排在定时日程前。感谢 #11。
+- 只读日历保留日程详情和空闲查询，收起新建、导入、编辑、删除和拖拽改期入口。感谢 #12。
+- Sort the agenda by date, then place all-day events before timed events on the same date. Thanks for #11.
+- Keep event details and availability open in read-only calendars. Hide create, import, edit, delete and reschedule controls. Thanks for #12.
+
 ## 0.21.9 (2026-11-29)
 
 - CalDAV Basic 认证支持管理员配置的 `passwordFile`。密码文件最大 4 KiB，轮换后下次调用即生效。多人模式下，个人表单可以在管理员指定的服务器上选择日历。iCloud 发现日历时按账号使用凭据。
