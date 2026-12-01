@@ -1,5 +1,12 @@
 # 更新记录
 
+## 0.21.11 (2026-12-01)
+
+- 一个连接下有多个日历时，可在工作台左侧逐个勾选显示或隐藏，月、周、议程视图和冲突提示同步更新；全部取消勾选时，没有日历归属的旧日程也一并隐藏。感谢 #13。
+- 保存或断开连接后会重置逐个日历的隐藏状态，单日历开关和逐个日历勾选不再互相干扰。
+- Show or hide each calendar of a multi-calendar connection from the sidebar. Month, week, agenda and conflict counts follow the selection, and hiding every calendar also hides older events without a calendar. Thanks for #13.
+- Saving or disconnecting a connection resets per-calendar visibility, so the single-calendar switch and individual checkboxes stay consistent.
+
 ## 0.21.10 (2026-11-30)
 
 - 议程按日期顺序显示，同一天内全天日程排在定时日程前。感谢 #11。
