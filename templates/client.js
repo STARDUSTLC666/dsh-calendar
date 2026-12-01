@@ -1981,9 +1981,13 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 return override === undefined ? event : Object.assign({}, event, override);
             }), [data.events, overrides]);
             const calendarRows = Array.isArray(conn?.calendars) && conn.calendars.length > 1 ? conn.calendars : null;
-            const visibleEvents = useMemo(() => demo ? eventsWithMoves
-                : showCalendar ? eventsWithMoves.filter(event => !event.calendarId || !hiddenCalendars.has(event.calendarId)) : NO_EVENTS,
-                [demo, showCalendar, eventsWithMoves, hiddenCalendars]);
+            const calendarVisible = calendarRows ? calendarRows.some(row => !hiddenCalendars.has(row.id)) : showCalendar;
+            const visibleEvents = useMemo(() => {
+                if (demo) return eventsWithMoves;
+                if (!calendarVisible) return NO_EVENTS;
+                if (!calendarRows || !hiddenCalendars.size) return eventsWithMoves;
+                return eventsWithMoves.filter(event => !hiddenCalendars.has(event.calendarId));
+            }, [demo, calendarVisible, calendarRows, eventsWithMoves, hiddenCalendars]);
             const { count: conflicts, conflicted, overlap } = useMemo(() => conflictSummary(visibleEvents), [visibleEvents]);
             const source = conn?.configured ? conn.calendar || connectionSummary(conn) : null;
             /**
@@ -2226,6 +2230,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 if (connectionOpen) backToSchedule();
                 setDemo(false);
                 setShowCalendar(!value?.disconnected);
+                setHiddenCalendars(new Set());
                 reload();
                 notify(value?.disconnected ? calendarText("已断开连接，随时可以重新连接。", "Disconnected. You can reconnect anytime.") : t("conn.savedToast"));
             };
@@ -2446,7 +2451,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 const calendar = view === "week"
                     ? h(WeekView, { ...calendarProps, onReschedule: demo || readOnly ? undefined : reschedule })
                     : view === "agenda" ? h(AgendaView, calendarProps) : h(MonthView, calendarProps);
-                const message = !demo && (!showCalendar || (calendarRows !== null && calendarRows.every(row => hiddenCalendars.has(row.id))))
+                const message = !demo && !calendarVisible
                     ? calendarText("当前日历已隐藏。", "The connected calendar is hidden.")
                     : !demo && view !== "agenda" && !data.loading && data.events.length === 0 && !data.error
                         ? readOnly ? calendarText("这段时间没有日程。", "Nothing scheduled in this range.") : calendarText("这段时间没有日程。点日期格或「新建日程」开始。", "Nothing scheduled in this range. Click a date or use New event.")
@@ -2460,7 +2465,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 resizable: workbench && !compact,
                 rail: compact ? null : h(ScheduleRail, {
                     id: viewId + "-sidebar",
-                    anchor, onPick: setAnchor, source, showing: showCalendar, onVisibilityChange: setShowCalendar,
+                    anchor, onPick: setAnchor, source, showing: calendarVisible, onVisibilityChange: setShowCalendar,
                     calendars: calendarRows, hiddenCalendars, onToggleCalendar: toggleCalendar,
                     conflicts, overlap, workbench, loading: configured === null,
                     onReviewConflicts: workbench ? reviewConflicts : undefined

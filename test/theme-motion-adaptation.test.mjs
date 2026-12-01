@@ -437,8 +437,10 @@ test('each calendar of a multi-calendar connection can be hidden from the sideba
   const events = [
     { uid: 'home-1', summary: 'Home thing', start: at(0), end: at(1), allDay: false, calendarId: 'home', calendarName: 'Home' },
     { uid: 'work-1', summary: 'Work thing', start: at(2), end: at(3), allDay: false, calendarId: 'work', calendarName: 'Work' },
+    { uid: 'old-1', summary: 'Legacy entry', start: at(4), end: at(5), allDay: false },
   ];
-  const { react, probe, render } = await mountEnv({ events, calendars: [{ id: 'home', name: 'Home' }, { id: 'work', name: 'Work' }] });
+  const calendars = [{ id: 'home', name: 'Home' }, { id: 'work', name: 'Work' }];
+  const { react, probe, render } = await mountEnv({ events, calendars });
   const { container, unmount } = await render(react.createElement(probe.CalendarPanel, { workbench: true }));
   try {
     await react.act(async () => new Promise(r => setTimeout(r, 30)));
@@ -448,11 +450,25 @@ test('each calendar of a multi-calendar connection can be hidden from the sideba
     await react.act(async () => { box('Work').click(); });
     assert.doesNotMatch(container.textContent, /Work thing/, 'unticking a calendar hides its events');
     assert.match(container.textContent, /Home thing/);
+    assert.match(container.textContent, /Legacy entry/);
     await react.act(async () => { box('Home').click(); });
     assert.doesNotMatch(container.textContent, /Home thing/);
+    assert.doesNotMatch(container.textContent, /Legacy entry/, 'all hidden also hides entries without a calendar id');
     assert.match(container.textContent, /hidden|已隐藏/, 'says so when every calendar is hidden');
     await react.act(async () => { box('Work').click(); });
     assert.match(container.textContent, /Work thing/, 'ticking it again brings the events back');
+    const refresh = () => react.act(async () => { container.querySelector('button[aria-label="刷新"]').click(); });
+    const work = calendars.pop();
+    await refresh();
+    const single = container.querySelector('aside input[type="checkbox"]');
+    assert.equal(single.checked, true);
+    assert.match(container.textContent, /Home thing/, 'the visible single calendar ignores previous per-calendar exclusions');
+    await react.act(async () => { single.click(); });
+    assert.doesNotMatch(container.textContent, /Home thing/);
+    calendars.push(work);
+    await refresh();
+    assert.equal(box('Work').checked, true, 'the old single switch cannot disable individual checkboxes');
+    assert.match(container.textContent, /Work thing/);
   } finally {
     await unmount();
   }

@@ -4,6 +4,8 @@
 
 ## Current improvements
 
+When your connection includes multiple calendars, select the ones you want to see in the left sidebar. The month, week and agenda views update together. Conflict counts cover the visible events. Select a calendar again to show its events. All events stay on your calendar service.
+
 The calendar workbench now opens by default in the tactile **Bento** card studio layout with a compact **Today Focus Ribbon** right above the calendar canvas (showing today's date badge, next-event countdown, conflict status, and a 1-click `+ Quick event` pill). The topbar keeps 1-click switching across 4 layouts (`Native / Floating / Spotlight / Bento`), 13 visual styles, 8 curated font pairings, and a refreshed 4-step **`? Tour`** spotlight walkthrough.
 
 For recurring series, explain the impact first and pass `scope:"series"` on `calendar_update` / `calendar_delete` after user confirmation — single-occurrence edits or deletes are not supported. Panel editing loads the original series dates, and delete confirmation covers the whole series. Series with cancelled, extra, or separately rescheduled occurrences cannot change start time, all-day mode, or recurrence rule as a whole (handle those in the original calendar app); summary, description, and location remain editable. TZID-qualified times preserve local clock time and DST semantics.

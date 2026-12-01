@@ -88,7 +88,7 @@ function ScheduleRail({ id, anchor, onPick, source, showing, onVisibilityChange,
             h("section", { className: styles.railSection },
                 h("h2", null, calendars ? calendarText("日历", "Calendars") : calendarText("已连接日历", "Connected calendar")),
                 h("div", { className: styles.calendarSource }, source && calendars
-                    ? calendars.map(row => h(Chk, { key: row.id, checked: showing && !hiddenCalendars.has(row.id), label: row.name, title: row.name, onChange: () => onToggleCalendar(row.id) }))
+                    ? calendars.map(row => h(Chk, { key: row.id, checked: !hiddenCalendars.has(row.id), label: row.name, title: row.name, onChange: () => onToggleCalendar(row.id) }))
                     : source
                     ? h(Chk, { checked: showing, label: source, title: source, onChange: onVisibilityChange })
                     : loading ? renderDshSkeleton(React, { variant: "text", lines: 1, label: t("state.loading") })
