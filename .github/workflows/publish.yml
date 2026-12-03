@@ -38,6 +38,7 @@ jobs:
       - run: node --test .github/scripts/npm-registry-verification.test.mjs
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+      - run: pnpm run test:layout
       - run: git diff --exit-code -- lib
       - run: if [ -f lib/client.js ]; then node --check lib/client.js; fi
       - run: node .github/scripts/npm-release.mjs pack

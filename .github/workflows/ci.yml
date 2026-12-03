@@ -21,3 +21,4 @@ jobs:
       # lib/client.js 是手写的网页端源码（不走 tsc），只做语法自检。
       - run: node --check lib/client.js
       - run: pnpm test
+      - run: pnpm run test:layout

@@ -1,5 +1,11 @@
 # 更新记录
 
+## 0.21.12 (2026-12-03)
+
+- 手机宽度下日历侧栏改为单列并收起迷你日历。长日历名称、议程标题和地点会换行，不再横向撑开列表。感谢 @soffits 的 #14。
+- 扩大了触屏上配色、界面风格、字体和今日聚焦条等按钮的点击区域，保留桌面紧凑布局与原有色点大小。
+- Stack the calendar sidebar on phones and wrap long agenda entries. Touch controls have larger hit areas without changing desktop density or the size of palette dots.
+
 ## 0.21.11 (2026-12-01)
 
 - 一个连接下有多个日历时，可在工作台左侧逐个勾选显示或隐藏，月、周、议程视图和冲突提示同步更新；全部取消勾选时，没有日历归属的旧日程也一并隐藏。感谢 #13。

@@ -1197,7 +1197,7 @@ button.focusConflictPill {
 @container (max-width: 620px) {
   .dshc-title { display: none; }
   .dshc-chip :global(.t) { display: none; }
-  /* The grid and the agenda already navigate by month: the mini calendar would push them a screen down. */
+  /* Keep the main view visible; month and week retain their toolbar navigation. */
   .miniCalendar { display: none; }
   .dshc-toolbar { gap: 6px; }
   .schedule { display: flex; flex-direction: column; overflow: auto; }
@@ -1239,11 +1239,14 @@ button.focusConflictPill {
   .railScroll { gap: 8px; padding-inline: 8px; }
 }
 
-/* Touch: bigger targets, and no keyboard hints where there is no keyboard. */
 @media (pointer: coarse) {
-  .dshc-root .dshc-btn, .dshc-root [role="tab"] { min-height: 40px; }
-  .dshc-root .dshc-check { min-height: 40px; }
+  .dshc-root .dshc-btn, .dshc-root [role="tab"], .dshc-root .dshc-check,
+  .topActions :global(.dsh-style-trigger), .topActions :global(.dsh-font-trigger),
+  .focusRibbon button { min-height: 40px; }
+  /* Enlarge the hit box, not the 10px dot. The toolbar can wrap the group. */
+  .paletteChoices .dshc-btn.paletteSwatch { min-width: 40px; min-height: 40px; }
   .dshc-row { min-height: 48px; }
+  .rowTrigger { min-height: 46px; }
   .shortcutHints, .triggerKey { display: none; }
 }
 @container (max-width: 620px) {
