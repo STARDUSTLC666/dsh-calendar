@@ -1,5 +1,10 @@
 # 更新记录
 
+## 0.21.13 (2026-12-03)
+
+- 修复日历与其他工作台一起使用时，后加载的主题会把触屏上的界面风格和字体按钮缩回 28 px 的问题。两个按钮的可点击高度保持至少 40 px，桌面布局不变。
+- Keep the calendar style and font buttons at least 40 px tall on touchscreens when another workbench loads its theme later. Desktop button sizes are unchanged.
+
 ## 0.21.12 (2026-12-03)
 
 - 手机宽度下日历侧栏改为单列并收起迷你日历。长日历名称、议程标题和地点会换行，不再横向撑开列表。感谢 @soffits 的 #14。

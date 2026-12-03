@@ -24,12 +24,16 @@ test('shipped agenda keeps long text and touch targets inside the phone workbenc
   const browser = await chromium.launch({ channel: 'chrome' });
   try {
     const html = await agendaMarkup();
-    for (const [width, touch] of [[320, true], [390, true], [1280, false]]) {
-      await t.test(`${width}px / ${touch ? 'touch' : 'mouse'}`, async () => {
+    for (const [width, touch, lateTheme = false] of [[320, true], [390, true], [1280, false], [390, true, true]]) {
+      await t.test(`${width}px / ${touch ? 'touch' : 'mouse'}${lateTheme ? ' / another plugin loads its theme last' : ''}`, async () => {
         const context = await browser.newContext({ viewport: { width, height: 840 }, isMobile: touch, hasTouch: touch, reducedMotion: 'reduce' });
         try {
           const page = await context.newPage();
           await page.setContent(html);
+          if (lateTheme) {
+            // Suite workbenches each load a copy of the shared desktop theme.
+            await page.addStyleTag({ content: '.dsh-style-trigger.dsh-style-trigger, .dsh-font-trigger.dsh-font-trigger { min-height: 28px; height: 28px; }' });
+          }
           const result = await page.locator('.dshc-root').evaluate(root => {
             const one = selector => root.querySelector(selector);
             const box = el => el.getBoundingClientRect();

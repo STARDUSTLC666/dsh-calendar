@@ -1241,7 +1241,7 @@ button.focusConflictPill {
 
 @media (pointer: coarse) {
   .dshc-root .dshc-btn, .dshc-root [role="tab"], .dshc-root .dshc-check,
-  .topActions :global(.dsh-style-trigger), .topActions :global(.dsh-font-trigger),
+  .dshc-root .topActions :global(.dsh-style-trigger), .dshc-root .topActions :global(.dsh-font-trigger),
   .focusRibbon button { min-height: 40px; }
   /* Enlarge the hit box, not the 10px dot. The toolbar can wrap the group. */
   .paletteChoices .dshc-btn.paletteSwatch { min-width: 40px; min-height: 40px; }
