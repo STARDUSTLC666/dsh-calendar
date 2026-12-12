@@ -1,5 +1,12 @@
 # 更新记录
 
+## 0.21.14 (2026-12-12)
+
+- 关闭快速创建时停止尚未开始的模型查询，不再把取消误报为没有可用模型。标题和地点达到长度限制时不截断 emoji 或扩展汉字。
+- Do not start draft model requests after cancellation or report a closed picker as an empty model list. Respect Unicode character boundaries in clipped draft fields.
+- 关闭本插件的自动检查时，同时取消排队与进行中的后台检查，忽略迟到结果。手动检查和其他插件不受影响；重启时保留完整的插件更新缓存并跳过损坏记录。
+- Cancel queued and in-flight background checks per plugin without interrupting manual checks or other plugins. Keep the complete update cache across restarts and skip malformed records.
+
 ## 0.21.13 (2026-12-03)
 
 - 修复日历与其他工作台一起使用时，后加载的主题会把触屏上的界面风格和字体按钮缩回 28 px 的问题。两个按钮的可点击高度保持至少 40 px，桌面布局不变。

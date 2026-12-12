@@ -31,7 +31,7 @@ const system = [
 ].join(' ')
 
 function text(value: unknown, limit: number): string {
-  return typeof value === 'string' ? value.trim().slice(0, limit) : ''
+  return typeof value === 'string' ? value.trim().slice(0, limit).replace(/[\uD800-\uDBFF]$/, '') : ''
 }
 
 function day(value: string): string {
@@ -92,14 +92,14 @@ function referenceDate(timeZone: string): string {
   throw new Error('无法识别当前时区。')
 }
 
-async function bound<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+async function bound<T>(start: () => Promise<T> | T, signal: AbortSignal): Promise<T> {
   signal.throwIfAborted()
   let cancel!: () => void
   const abort = new Promise<never>((_, reject) => {
     cancel = () => reject(signal.reason)
     signal.addEventListener('abort', cancel, { once: true })
   })
-  try { return await Promise.race([work, abort]) } finally { signal.removeEventListener('abort', cancel) }
+  try { return await Promise.race([start(), abort]) } finally { signal.removeEventListener('abort', cancel) }
 }
 
 // Load and call models through the same host service used by the DSH conversation.
@@ -107,11 +107,12 @@ export function nativeDraftModel(llm: any, attachments?: any): DraftModel {
   return {
     async routes(signal) {
       const active = AbortSignal.any([AbortSignal.timeout(15000), ...(signal ? [signal] : [])])
+      active.throwIfAborted()
       const providers: Array<{id: string; name?: string}> = llm.listProviders()
       const groups = await Promise.all(providers.slice(0, 20).map(async provider => {
         try {
           const models: Array<{id: string; name?: string; inputModalities?: string[]}> =
-            await bound(llm.listModels(provider.id), active)
+            await bound(() => llm.listModels(provider.id), active)
           return models.slice(0, 100).filter(model => !model.inputModalities || model.inputModalities.includes('text'))
             .map(model => ({
               provider: provider.id, model: model.id, label: (provider.name || provider.id) + ' / ' + (model.name || model.id),
@@ -119,9 +120,12 @@ export function nativeDraftModel(llm: any, attachments?: any): DraftModel {
             }))
         } catch { return [] }
       }))
+      // A failed provider can be skipped; a cancelled picker is not an empty model list.
+      signal?.throwIfAborted()
       return groups.flat()
     },
     async suggest(body, signal) {
+      signal?.throwIfAborted()
       const provider = text(body.provider, 200)
       const model = text(body.model, 200)
       if (!provider || !model || !llm.listProviders().some((entry: { id: string }) => entry.id === provider)) {
@@ -138,15 +142,15 @@ export function nativeDraftModel(llm: any, attachments?: any): DraftModel {
       try {
         active.throwIfAborted()
         const info = typeof llm.resolveModelInfo === 'function'
-          ? await bound<any>(llm.resolveModelInfo(provider, model, active), active) : undefined
+          ? await bound<any>(() => llm.resolveModelInfo(provider, model, active), active) : undefined
         const reasoning = info?.reasoning?.efforts?.some((effort: { id: string }) => effort.id === 'off') ? { reasoningEffort: 'off' } : {}
-        const prepared = await bound<any>(llm.prepareCall({ provider, model, maxTokens: 1200, ...reasoning }, active), active)
+        const prepared = await bound<any>(() => llm.prepareCall({ provider, model, maxTokens: 1200, ...reasoning }, active), active)
         if (image && (typeof attachments?.saveImages !== 'function' || !prepared.inputModalities?.includes('image'))) {
           throw new DraftCallError('请选择支持图片输入的 DSH 模型。')
         }
         const content: Array<Record<string, unknown>> = [{ type: 'text', text: 'Reference date: ' + today + '\nTime zone: ' + timeZone + '\nSource text:\n' + input }]
         if (image) {
-          const refs = await bound<unknown[]>(attachments.saveImages([image]), active)
+          const refs = await bound<unknown[]>(() => attachments.saveImages([image]), active)
           if (!Array.isArray(refs) || refs.length !== 1) throw new DraftCallError('无法读取截图附件。')
           content.push({ type: 'image', attachment: refs[0] })
         }
@@ -158,7 +162,7 @@ export function nativeDraftModel(llm: any, attachments?: any): DraftModel {
         const blocks = new Map<number, string>()
         let complete = false
         for (;;) {
-          const part = await bound(iterator!.next(), active)
+          const part = await bound(() => iterator!.next(), active)
           if (part.done) break
           const chunk = part.value
           if (chunk.type === 'tool-call-delta' || (chunk.type === 'block-end' && chunk.block?.type === 'tool-call')) break
