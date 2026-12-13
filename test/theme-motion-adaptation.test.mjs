@@ -55,6 +55,9 @@ test('13-style theme switcher & 8-font pairing switcher sync workbench, harmoniz
     assert.equal(rootSection.getAttribute('data-dsh-style'), 'harness');
     assert.equal(rootSection.getAttribute('data-dsh-font'), 'auto');
 
+    const appearance = container.querySelector('[data-appearance-trigger]');
+    assert.ok(appearance);
+    await react.act(async () => appearance.click());
     // Open StyleSwitcher menu and pick pixel8bit
     const switcherTrigger = container.querySelector('.dsh-style-trigger');
     assert.ok(switcherTrigger, 'StyleSwitcher trigger must render in topbar');
@@ -310,9 +313,10 @@ test('v3 header, sliding tab indicator, resizable split sidebar, shimmer skeleto
     assert.match(focusRibbon.textContent, /V3 Design Review/, 'Today Focus Ribbon shows next upcoming event');
     assert.match(focusRibbon.textContent, /无时间冲突/, 'Today Focus Ribbon shows conflict-free indicator');
     assert.match(focusRibbon.textContent, /\+ 快速新建/, 'Today Focus Ribbon renders + 快速新建 pill');
-    const layoutPills = [...header.querySelectorAll('[aria-label="布局"] button')].map(b => b.textContent);
+    await react.act(async () => header.querySelector("[data-appearance-trigger]").click());
+    const layoutPills = [...container.querySelectorAll('[aria-label="布局"] button')].map(b => b.textContent);
     assert.deepEqual(layoutPills, ['原生', '浮岛', '聚光', 'Bento']);
-    const bentoBtn = [...header.querySelectorAll('[aria-label="布局"] button')].find(b => b.textContent === 'Bento');
+    const bentoBtn = [...container.querySelectorAll('[aria-label="布局"] button')].find(b => b.textContent === 'Bento');
     assert.equal(bentoBtn.getAttribute('aria-pressed'), 'true', 'Bento pill is pressed by default');
     assert.match(probe.CSS, /#e6ecf6[\s\S]*#005fb8/i, 'win98 Mica Fluent backdrop + accent present');
 

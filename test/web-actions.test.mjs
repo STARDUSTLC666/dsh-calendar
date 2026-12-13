@@ -758,17 +758,44 @@ test('attachSettings：注册失败且没人注册过 → 也退到兜底文件�
   }
 });
 
-test('月视图的格子不是 button —— 芯片是按钮，按钮不能套按钮', async () => {
-  const fs = await import('node:fs');
-  // 多行匹配前统一换行，否则 Windows 工作区的 \r\n 会让正则失效。
-  const source = fs.readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-  const start = source.indexOf('function MonthView');
-  const end = source.indexOf('function WeekView');
-  assert.ok(start > 0 && end > start, '要能定位到 MonthView');
-  const monthView = source.slice(start, end);
-  assert.equal(/h\("button"/.test(monthView), false, '月视图里不该出现 button：格子是容器，芯片才是按钮（嵌套会被浏览器拆开，芯片跑出网格）');
-  assert.match(monthView, /h\("div", \{\n\s*key: key,\n\s*role: "button"/, '格子改用 div + role=button，键盘仍可操作');
-  assert.match(monthView, /onKeyDown/, '键盘要能触发新建');
+test('月视图使用同级日期按钮与日程按钮，折叠条目可访问且不会误开新建', async () => {
+  const { mountEnv } = await import('./helpers/calendar-workbench.mjs');
+  const stamp = (hour) => { const d = new Date(); d.setHours(hour, 0, 0, 0); return d.toISOString(); };
+  for (const readOnly of [false, true]) {
+    const events = Array.from({ length: 5 }, (_, i) => ({
+      uid: 'e' + i, summary: '日程 ' + i, start: stamp(9 + i), end: stamp(10 + i),
+    }));
+    const { react, render, probe, win } = await mountEnv({ events, readOnly, withHostModal: true });
+    const { container, unmount } = await render(react.createElement(probe.CalendarPanel, { workbench: true }));
+    const dialog = () => win.document.querySelector('[role="dialog"]');
+    try {
+      const cell = container.querySelector('.dshc-cell.today');
+      assert.equal(cell.tagName, 'DIV');
+      assert.equal(cell.querySelector('button button'), null);
+      assert.equal(cell.querySelectorAll(':scope > button.dshc-chip').length, 3);
+      const more = cell.querySelector(':scope > button.dshc-more');
+      assert.equal(more.textContent, '+2');
+      const date = cell.querySelector(':scope > button[aria-current="date"]');
+      assert.equal(date.tabIndex, 0);
+      for (const trigger of [date, more]) {
+        await react.act(async () => trigger.click());
+        assert.equal(dialog().querySelectorAll('.dshc-row').length, 5);
+        assert.equal(dialog().querySelector('input'), null);
+        assert.equal(dialog().textContent.includes('新建日程'), !readOnly);
+        await react.act(async () => dialog().querySelectorAll('.dshc-row button')[4].click());
+        if (readOnly) {
+          assert.match(dialog().textContent, /日程 4/);
+          assert.doesNotMatch(dialog().textContent, /编辑|删除/);
+        } else {
+          assert.equal(dialog().querySelector('input[id$="-summary"]').value, '日程 4');
+        }
+        await react.act(async () => dialog().querySelector('header button').click());
+        assert.equal(dialog().querySelectorAll('.dshc-row').length, 5);
+        await react.act(async () => dialog().querySelector('header button').click());
+        assert.equal(dialog(), null);
+      }
+    } finally { await unmount(); }
+  }
 });
 
 test('面板体验三件套：记住视图 / 周视图从 07:00 起 / 窄容器适配', async () => {
@@ -785,4 +812,25 @@ test('面板体验三件套：记住视图 / 周视图从 07:00 起 / 窄容器�
   // ③ 窄容器
   assert.match(source, /container-type:inline-size/, '面板自身是容器查询的容器');
   assert.match(source, /@container \(max-width: 620px\)\{\.dshc-title\{display:none\}\.dshc-chip \.t\{display:none\}/, '窄容器里藏掉时间前缀与重复标题');
+});
+
+test('周视图按冲突时段分列，午夜结束的事件只出现在前一天', async () => {
+  const { mountEnv } = await import('./helpers/calendar-workbench.mjs');
+  const stamp = hour => { const d = new Date(); d.setHours(hour, 0, 0, 0); return d.toISOString(); };
+  const events = [[8,10],[9,11],[11,12],[23,24]].map(([a,b],i) => ({
+    uid: 'week' + i, summary: '日程 ' + i, start: stamp(a), end: stamp(b)
+  }));
+  const { react, render, probe } = await mountEnv({ events });
+  const { container, unmount } = await render(react.createElement(probe.CalendarPanel, { workbench: true }));
+  try {
+    assert.equal(container.querySelectorAll('.dshc-cell:not(.today) .dshc-chip').length, 0);
+    const week = [...container.querySelectorAll('[role=tab]')].find(t => t.textContent === '周');
+    await react.act(async () => week.click());
+    const slots = [...container.querySelectorAll('.dshc-daycol.today .dshc-slot')];
+    assert.equal(slots.length, 4);
+    assert.match(slots[0].style.width, /50%/);
+    assert.match(slots[1].style.width, /50%/);
+    assert.match(slots[2].style.width, /100%/);
+    assert.equal(slots[3].style.height, '44px');
+  } finally { await unmount(); }
 });

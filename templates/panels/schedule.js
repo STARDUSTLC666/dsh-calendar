@@ -77,7 +77,7 @@ function MiniCalendar({ anchor, onPick }) {
     );
 }
 
-function ScheduleRail({ id, anchor, onPick, source, showing, onVisibilityChange, calendars, hiddenCalendars, onToggleCalendar, conflicts, overlap, workbench, loading, onReviewConflicts }) {
+function ScheduleRail({ id, anchor, onPick, source, showing, onVisibilityChange, calendars, hiddenCalendars, onToggleCalendar, conflicts, overlap, workbench, demo, showStatus, loading, onReviewConflicts }) {
     const hasConflicts = conflicts > 0;
     const conflictText = hasConflicts
         ? calendarText(conflicts + " 处时间重叠", conflicts === 1 ? "1 scheduling overlap" : conflicts + " scheduling overlaps")
@@ -85,7 +85,7 @@ function ScheduleRail({ id, anchor, onPick, source, showing, onVisibilityChange,
     return h("aside", { id, className: styles.rail, "aria-label": calendarText("日历侧栏", "Calendar sidebar") },
         h("div", { className: styles.railScroll },
             h(MiniCalendar, { anchor, onPick }),
-            h("section", { className: styles.railSection },
+            demo ? null : h("section", { className: styles.railSection },
                 h("h2", null, calendars ? calendarText("日历", "Calendars") : calendarText("已连接日历", "Connected calendar")),
                 h("div", { className: styles.calendarSource }, source && calendars
                     ? calendars.map(row => h(Chk, { key: row.id, checked: !hiddenCalendars.has(row.id), label: row.name, title: row.name, onChange: () => onToggleCalendar(row.id) }))
@@ -93,7 +93,7 @@ function ScheduleRail({ id, anchor, onPick, source, showing, onVisibilityChange,
                     ? h(Chk, { checked: showing, label: source, title: source, onChange: onVisibilityChange })
                     : loading ? renderDshSkeleton(React, { variant: "text", lines: 1, label: t("state.loading") })
                         : h("p", { className: styles["dshc-sub"] }, calendarText("尚未连接日历", "No calendar connected"))),
-                source && showing ? h("div", { className: clsx(styles.conflictCard, hasConflicts && styles.warn), "data-dsh-card": "" },
+                source && showing && showStatus ? h("div", { className: clsx(styles.conflictCard, hasConflicts && styles.warn), "data-dsh-card": "" },
                     h(Icon, { name: hasConflicts ? "warning" : "check", size: 14 }),
                     h("div", null,
                         h("span", { role: "status" }, conflictText),

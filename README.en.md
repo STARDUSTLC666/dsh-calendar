@@ -2,9 +2,9 @@
 
 # Calendar
 
-> **Inspect schedules, find open slots, and verify conflicts before writing to CalDAV calendars.**
+> **Find a meeting, check for conflicts and pick an open time in DeepSeek Harness.**
 
-Native calendar workbench for DeepSeek Harness (`>=0.2.2-rc.3`): opens in the tactile **Bento** card studio with a live **Today Focus Ribbon**, 4 switchable layouts, and 13 bright styles × 8 fonts.
+Connect iCloud, Google, Nextcloud or a self-hosted CalDAV calendar. Search by title or location, select a date to see the full day, or drag a meeting in Week view to reschedule it. Try the read-only sample before connecting an account. Requires DeepSeek Harness `>=0.2.2-rc.3`.
 
 [![npm](https://img.shields.io/npm/v/dsh-calendar)](https://www.npmjs.com/package/dsh-calendar) [![downloads](https://raw.githubusercontent.com/STARDUSTLC666/dsh-suite/npm-downloads/assets/dsh-calendar-downloads.svg)](https://www.npmjs.com/package/dsh-calendar) [![total downloads](https://raw.githubusercontent.com/STARDUSTLC666/dsh-suite/npm-downloads/assets/dsh-calendar-total-downloads.svg)](https://www.npmjs.com/package/dsh-calendar)
 
@@ -26,6 +26,12 @@ Native calendar workbench for DeepSeek Harness (`>=0.2.2-rc.3`): opens in the ta
 | **Open-Slot Finder & Share** | Search available times by duration, weekdays & buffers (`F`), then copy formatted slot summaries straight to chat or email |
 | **Conflict-Safe Writes & ICS** | Every new draft and `.ics` import checks overlaps and duplicates before saving to CalDAV |
 | **Tour & Synced Themes** | 4-step `? Tour` spotlight guide, 13 visual styles, 4 event palettes, and 8 fonts (default: style-matched font) with soft-slate dark mode |
+
+**Find events in the workbench**
+
+- Connect a calendar or try the read-only sample. Open Appearance to change styles, fonts, layouts and colors.
+- In Month, choose a scheduled date or +N for the full day. Choose an empty date to create an event. On narrow screens each badge shows the event count.
+- Use the magnifier or `Ctrl+Shift+K` (`⌘⇧K` on macOS) to search visible events by name or location, or to find actions. Agenda shows 30 days from the selected date.
 
 <details>
 <summary>See a workbench example (Bento + Today Focus Ribbon)</summary>

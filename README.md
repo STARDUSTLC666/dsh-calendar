@@ -2,9 +2,9 @@
 
 # Calendar
 
-> **看清今日日程、精准找空档，并在冲突核对后安全写入 CalDAV 日历。**
+> **在 DeepSeek Harness 里查日程、找空档，确认时间和冲突后再保存。**
 
-DeepSeek Harness（`>=0.2.2-rc.3`）原生日历工作台：默认 **Bento 卡片工作室**搭配顶部**今日聚焦条**，支持 4 套布局与 13 套明亮风格 × 8 套双层字体实时切换。
+接入 iCloud、Google、Nextcloud 或自建 CalDAV 日历。按会议名称或地点搜索，点日期查看当天安排，也可以在周视图拖动会议改期。还没连接账号时，可先试只读示例。需要 DeepSeek Harness `>=0.2.2-rc.3`。
 
 [![npm](https://img.shields.io/npm/v/dsh-calendar)](https://www.npmjs.com/package/dsh-calendar) [![downloads](https://raw.githubusercontent.com/STARDUSTLC666/dsh-suite/npm-downloads/assets/dsh-calendar-downloads.svg)](https://www.npmjs.com/package/dsh-calendar) [![total downloads](https://raw.githubusercontent.com/STARDUSTLC666/dsh-suite/npm-downloads/assets/dsh-calendar-total-downloads.svg)](https://www.npmjs.com/package/dsh-calendar)
 
@@ -26,6 +26,12 @@ DeepSeek Harness（`>=0.2.2-rc.3`）原生日历工作台：默认 **Bento 卡�
 | **找空闲时段与一键邀约** | 按时长、工作日与前后缓冲检索空档（`F`），支持「复制空闲时段文案」直发微信/钉钉/Slack/邮件，或直接套用新建草稿 |
 | **冲突核对与 ICS 导入** | 新建草稿与 `.ics` 文件/文本导入均先检查重叠冲突与去重，确认后再写入远端日历 |
 | **导览与跨插件外观** | 内置 4 步交互式 `? 引导` 聚光灯导览，支持 13 套设计风格、4 套事件配色与 8 套字体搭配（默认跟随风格专属字） |
+
+**在工作台里找日程**
+
+- 初次打开，点「连接设置」接入日历，或点「查看示例」只读体验。在「外观」里调整风格、字体、布局和配色。
+- 月视图点有日程的日期或「+N」查看整天，点空白日期新建。窄屏时日期下的数字表示当天的日程数。
+- 点放大镜或按 `Ctrl+Shift+K`（macOS 为 `⌘⇧K`），按标题或地点搜索当前视图中可见的日程，也可以搜索操作。议程从选中日期开始显示 30 天。
 
 <details>
 <summary>查看工作台实景截图（Bento 布局 + 今日聚焦条）</summary>

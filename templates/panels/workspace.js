@@ -48,7 +48,7 @@ function formatCountdownBadge(event, now) {
     return calendarText(days + " 天后", "in " + days + "d");
 }
 
-function TodayFocusRibbon({ events, conflicts, canCreate, readOnly = false, configured, demo, onJumpToday, onOpenEvent, onReviewConflicts, onCreate }) {
+function TodayFocusRibbon({ events, conflicts, canCreate, readOnly = false, demo, onJumpToday, onOpenEvent, onReviewConflicts, onCreate }) {
     const now = new Date();
     const todayText = UI_LANG === "en"
         ? now.toLocaleDateString("en-US", { month: "short", day: "numeric", weekday: "short" })
@@ -88,7 +88,7 @@ function TodayFocusRibbon({ events, conflicts, canCreate, readOnly = false, conf
             h("span", { className: styles.focusNextTitle }, nextEvent.summary),
             h("span", { className: styles.focusCountdown }, (nextEvent.allDay ? "" : hhmm(startDate(nextEvent)) + " · ") + formatCountdownBadge(nextEvent, now))
         ) : h("div", { className: styles.focusClearPill },
-            h("span", null, demo ? calendarText("示例日历 · 今日余下时间空闲", "Sample · Clear ahead") : configured === false ? calendarText("连接日历后自动显示下一场日程", "Connect calendar to track upcoming events") : calendarText("今日余下时间空闲", "Clear schedule ahead"))
+            h("span", null, calendarText("当前视图没有后续日程", "No upcoming events in this view"))
         ),
         h("div", { className: styles.focusRight },
             hasConflicts ? h("button", {
@@ -100,9 +100,10 @@ function TodayFocusRibbon({ events, conflicts, canCreate, readOnly = false, conf
                 h(Icon, { name: "check", size: 13 }),
                 h("span", null, calendarText("无时间冲突", "Conflict-free"))
             ),
-            readOnly ? null : h("button", {
+            readOnly || demo ? null : h("button", {
                 type: "button",
                 className: styles.focusQuickNew,
+                title: calendarText("在今天新建日程", "Create an event today"),
                 disabled: !canCreate,
                 onClick: onCreate
             }, calendarText("+ 快速新建", "+ Quick add"))
@@ -127,12 +128,12 @@ function CalendarLayoutPicker({ layout, options, onChange }) {
     );
 }
 
-function CalendarShortcutHints({ quickKey, canCreate = true }) {
+function CalendarShortcutHints({ quickKey, canCreate = true, demo }) {
     const hints = [
         ["W / M / A", calendarText("周 / 月 / 议程", "Week / Month / Agenda")],
         ...(canCreate ? [["N", t("action.new")]] : []),
-        ["F", calendarText("找空闲时段", "Find available time")],
-        [quickKey, calendarText("快捷操作", "Quick actions")]
+        ...(demo ? [] : [["F", calendarText("找空闲时段", "Find available time")]]),
+        [quickKey, calendarText("搜索日程或操作", "Search events and actions")]
     ];
     return h("div", { className: styles.shortcutHints },
         hints.map(([keys, label]) => h("span", { key: keys },
@@ -164,20 +165,41 @@ function ScheduleLayout({ resizable, rail, children }) {
     );
 }
 
-function CalendarCommands({ actions, onClose }) {
-    const title = calendarText("日历快捷操作", "Calendar quick actions");
-    const searchLabel = calendarText("搜索日历操作", "Search calendar actions");
+function DayEvents({ day, events, conflicted, onPick, onCreate, onClose }) {
+    const next = addDays(day, 1);
+    const rows = sortForDisplay(events.filter(event => startDate(event) < next && (endDate(event) > day || startDate(event) >= day)));
+    return h(Dlg, {
+        open: true, title: formatDay(day) + " · " + t("count.events", { n: rows.length }),
+        onClose, closeLabel: calendarText("关闭", "Close"),
+        children: h("div", { className: styles.dayList }, rows.map(event => h(Row, {
+            key: eventKey(event), event, onClick: onPick, conflicted: conflicted.has(event), editable: false
+        }))),
+        footer: onCreate ? h(Btn, { icon: "plus", variant: "primary", onClick: () => onCreate(day) }, t("action.new")) : null
+    });
+}
+
+function CalendarCommands({ actions, events, onPick, onClose }) {
+    const title = calendarText("搜索日程或操作", "Search events and actions");
+    const searchLabel = calendarText("搜索当前视图的日程、地点或操作", "Search events, locations or actions in this view");
     const [query, setQuery] = useState("");
     const bodyRef = useRef(null);
     const keyword = query.trim().toLocaleLowerCase();
-    const matches = actions.filter(action => action.label.toLocaleLowerCase().includes(keyword));
+    const hits = keyword ? sortForDisplay(events.filter(event =>
+        [event.summary, event.location].some(value => value?.toLocaleLowerCase().includes(keyword))
+    )).map(event => ({
+        id: "event:" + eventKey(event),
+        label: event.summary,
+        detail: [formatWhen(event), event.location].filter(Boolean).join(" · "),
+        run: () => onPick(event)
+    })) : [];
+    const matches = hits.concat(actions.filter(action => action.label.toLocaleLowerCase().includes(keyword)));
     const run = (action) => {
         if (!action || action.disabled) return;
         onClose();
         action.run();
     };
     function navigate(event) {
-        if (event.isComposing) return;
+        if (event.isComposing || event.nativeEvent?.isComposing) return;
         const input = bodyRef.current.querySelector("input");
         if (event.target === input && event.key === "Enter") {
             event.preventDefault();
@@ -204,9 +226,11 @@ function CalendarCommands({ actions, onClose }) {
                 key: action.id, variant: "ghost", className: styles.commandRow,
                 onClick: () => run(action), disabled: action.disabled
             },
-                h("span", null, action.label),
+                action.detail ? h("span", { className: styles.searchEvent },
+                    h("strong", null, action.label), h("small", null, action.detail)
+                ) : h("span", null, action.label),
                 action.key ? h("kbd", { className: styles.commandKey }, action.key.toUpperCase()) : null
-            ))) : h("p", { className: styles["dshc-sub"], role: "status" }, calendarText("没有匹配的操作", "No matching actions"))
+            ))) : h("p", { className: styles["dshc-sub"], role: "status" }, calendarText("当前视图没有匹配的日程或操作", "No matching events or actions in this view"))
         )
     });
 }

@@ -15,6 +15,10 @@ async function agendaMarkup() {
     const tab = [...container.querySelectorAll('[role=tab]')].find(el => /^(议程|Agenda)$/i.test(el.textContent));
     await react.act(async () => tab.click());
     assert.equal(container.querySelector('.dshc-name')?.textContent, label);
+    const appearance = container.querySelector('[data-appearance-trigger]');
+    assert.equal(appearance.getAttribute('aria-expanded'), 'false');
+    await react.act(async () => appearance.click());
+    assert.equal(appearance.getAttribute('aria-expanded'), 'true');
     return `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{margin:0} ${probe.CSS}</style>${container.innerHTML}`;
   } finally { await unmount(); }
 }

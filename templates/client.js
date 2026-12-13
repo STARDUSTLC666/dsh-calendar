@@ -43,10 +43,10 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 "action.open": "打开", "action.copy": "复制 uid", "action.copied": "已复制",
                 "action.demo": "查看示例", "action.exitDemo": "退出示例",
                 "state.loading": "正在读取日历…", "state.empty": "这段时间没有日程。",
-                "state.notConfigured": "还没配置 CalDAV 账号",
-                "state.notConfiguredHint": "点击“连接设置”，选择日历服务并填写账号信息，测试连接后保存即可。也可以先查看示例，了解日历的用法。",
+                "state.notConfigured": "连接你的日历",
+                "state.notConfiguredHint": "连接 iCloud、Google、Nextcloud 或其他 CalDAV 日历，查看和安排日程。也可以先看只读示例。",
                 "state.readonly": "只读",
-                "demo.banner": "示例日历为只读，可以切换视图和查看详情。点击「退出示例」后连接自己的日历，即可创建和修改日程。",
+                "demo.banner": "只读示例 · 点日程查看详情，退出后可连接自己的日历。",
                 "field.summary": "标题", "field.date": "日期", "field.start": "开始", "field.end": "结束",
                 "field.allDay": "全天", "field.location": "地点", "field.description": "备注",
                 "field.repeat": "重复", "field.uid": "事件 uid", "field.when": "时间", "field.duration": "时长",
@@ -141,10 +141,10 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 "action.open": "Open", "action.copy": "Copy uid", "action.copied": "Copied",
                 "action.demo": "See a sample", "action.exitDemo": "Exit sample",
                 "state.loading": "Loading your calendar…", "state.empty": "Nothing scheduled in this range.",
-                "state.notConfigured": "No CalDAV account configured yet",
-                "state.notConfiguredHint": "Open Connection settings, choose your calendar service and enter your account details, then test and save the connection. You can also explore the sample calendar first.",
+                "state.notConfigured": "Connect your calendar",
+                "state.notConfiguredHint": "Plan your day with iCloud, Google, Nextcloud or another CalDAV calendar. You can also explore a read-only sample.",
                 "state.readonly": "read-only",
-                "demo.banner": "This sample calendar is read-only. Switch views and open event details. Exit the sample and connect your calendar to create or edit events.",
+                "demo.banner": "Read-only sample · Select an event for details. Exit to connect your own calendar.",
                 "field.summary": "Title", "field.date": "Date", "field.start": "Start", "field.end": "End",
                 "field.allDay": "All day", "field.location": "Location", "field.description": "Notes",
                 "field.repeat": "Repeats", "field.uid": "Event uid", "field.when": "When", "field.duration": "Duration",
@@ -544,7 +544,9 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                     days.push(d);
                 return days.length > 0 ? days : [from];
             }
-            const from = startOfDay(startDate(event)), to = startOfDay(endDate(event));
+            // 结束时间不占用下一天，零时长事件仍在开始当天显示。
+            const from = startOfDay(startDate(event));
+            const to = startOfDay(new Date(Math.max(+startDate(event), +endDate(event) - 1)));
             for (let d = from; d <= to; d = addDays(d, 1))
                 days.push(d);
             return days;
@@ -712,7 +714,7 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
         }
         /** 月视图：6×7 网格；每格最多 3 条，多的收成「+N」。 */
         function MonthView(props) {
-            const { anchor, events, onPick, onCreateAt, conflicted, canCreate = true } = props;
+            const { anchor, events, onPick, onCreateAt, onDay, conflicted, canCreate = true } = props;
             const days = monthGridDays(anchor);
             const today = dayKey(new Date());
             const byDay = {};
@@ -730,29 +732,34 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 const list = sortForDisplay(byDay[key] || []);
                 const shown = list.slice(0, 3);
                 const rest = list.length - shown.length;
-                // 格子必须是 div 而不是 button：里面的日程芯片本身是按钮，而按钮不能嵌套按钮 ——
-                // 嵌套时浏览器会把外层按钮提前闭合，芯片就被挤到网格外面去了（真被用户抓到过）。
+                // 日期、日程和「+N」是同级按钮，避免事件冒泡或按钮嵌套触发新建。
+                const date = formatDay(day, { withYear: true });
+                const count = t("count.events", { n: list.length });
+                const label = date + (list.length ? " · " + count : canCreate ? " · " + t("action.new") : "");
+                const current = key === today ? "date" : undefined;
                 cells.push(h("div", {
-                    key: key,
-                    role: "button",
-                    tabIndex: 0,
-                    className: clsx(styles["dshc-cell"], day.getMonth() !== anchor.getMonth() && styles.out, key === today && "today"),
-                    // 读屏只会念出格子里的日期数字，不说这一格是干什么的；补上「哪天 + 新建」的完整名字。
-                    "aria-label": formatDay(day, { withYear: true }) + (canCreate ? " · " + t("action.new") : ""),
-                    "aria-current": key === today ? "date" : undefined,
-                    onClick: canCreate ? () => onCreateAt(day) : undefined,
-                    onKeyDown: (e) => { if (canCreate && e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
-                        e.preventDefault();
-                        onCreateAt(day);
-                    } },
-                    title: canCreate ? t("action.new") : undefined
+                    key, role: "group", "aria-label": label, "aria-current": current,
+                    className: clsx(styles["dshc-cell"], day.getMonth() !== anchor.getMonth() && styles.out, key === today && "today")
                 },
-                    h("div", { className: styles["dshc-daynum"] }, h("b", null, day.getDate())),
-                    shown.map((event) => h(Chip, { key: eventKey(event), event, onClick: onPick, conflicted: conflicted?.has(event) })),
-                    rest > 0 ? h("div", { className: styles["dshc-more"] }, "+" + rest) : null
+                    h("button", {
+                        type: "button", className: styles.dayTarget,
+                        "aria-label": label, "aria-current": current, title: label,
+                        "aria-haspopup": list.length ? "dialog" : undefined,
+                        disabled: !list.length && !canCreate,
+                        onClick: () => list.length ? onDay(day) : onCreateAt(day)
+                    },
+                        h("span", { className: styles["dshc-daynum"] }, h("b", null, day.getDate())),
+                        list.length ? h("span", { className: styles.dayCount, "aria-hidden": true }, list.length) : null
+                    ),
+                    shown.map(event => h(Chip, { key: eventKey(event), event, onClick: onPick, conflicted: conflicted?.has(event) })),
+                    rest > 0 ? h("button", {
+                        type: "button", className: styles["dshc-more"], "aria-haspopup": "dialog",
+                        "aria-label": calendarText("查看当天全部日程", "See all events") + " · " + label,
+                        onClick: () => onDay(day)
+                    }, "+" + rest) : null
                 ));
             }
-            return h("div", null,
+            return h("div", { className: styles.monthCanvas },
                 h("div", { className: styles["dshc-grid"] }, WEEKDAYS_ZH.map((d, i) => h("div", { className: styles["dshc-dow"], key: d }, weekDayLabel(i)))),
                 h("div", { className: styles["dshc-grid"] }, cells)
             );
@@ -790,6 +797,14 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 if (node === null || node === undefined)
                     return;
                 node.scrollTop = 7 * HOUR_PX;
+                // 窄屏只能同时看到几天。仅当选中列被裁掉时移动横向滚动条。
+                const target = node.querySelector('[data-day="' + dayKey(anchor) + '"]');
+                if (!target || node.scrollWidth <= node.clientWidth) return;
+                const column = target.getBoundingClientRect();
+                const track = node.getBoundingClientRect();
+                const leading = track.left + node.firstElementChild.offsetWidth;
+                if (column.left < leading) node.scrollLeft += column.left - leading;
+                else if (column.right > track.right) node.scrollLeft += column.right - track.right;
             }, [dayKey(anchor)]);
             /** 拖拽位置放 ref：每帧 setState 会让整棵树重渲染，拖动会顿。 */
             const dragRef = useRef(null);
@@ -1010,27 +1025,30 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 keyEvent.preventDefault();
                 onReschedule(event, rangeOfSlot(moveSlot(slot, deltaDays, deltaMinutes, SNAP_MINUTES)), "move");
             };
-            const hoursColumn = h("div", { key: "__hours" }, [h("div", { className: styles["dshc-dayhead"], key: "h" }, "\u00a0")].concat(Array.from({ length: 24 }, (_, hour) => h("div", { className: styles["dshc-hour"], key: "h" + hour }, hour === 0 ? "" : pad2(hour) + ":00"))));
+            const hoursColumn = h("div", { key: "__hours", className: styles.hourAxis }, [h("div", { className: styles["dshc-dayhead"], key: "h" }, "\u00a0")].concat(Array.from({ length: 24 }, (_, hour) => h("div", { className: styles["dshc-hour"], key: "h" + hour }, hour === 0 ? "" : pad2(hour) + ":00"))));
             const dayColumns = days.map((day) => {
                 const key = dayKey(day);
                 const dayTimed = timed.filter((event) => daysOfEvent(event).some((d) => dayKey(d) === key));
-                const laneEnds = [];
+                // 每段相互重叠的日程单独分列，上午的冲突不挤占下午的宽度。
+                let laneEnds = [];
                 const placed = dayTimed.slice().sort((a, b) => startDate(a) - startDate(b)).map((event) => {
                     const from = startDate(event), to = endDate(event);
+                    if (laneEnds.every(end => end <= +from)) laneEnds = [];
                     let lane = laneEnds.findIndex((endMs) => endMs <= from.getTime());
                     if (lane === -1) {
                         lane = laneEnds.length;
                         laneEnds.push(0);
                     }
                     laneEnds[lane] = to.getTime();
-                    return { event, lane };
+                    return { event, lane, group: laneEnds };
                 });
-                const laneCount = Math.max(1, laneEnds.length);
-                const laneStyle = (lane) => ({ left: "calc(" + (lane * (100 / laneCount)) + "% + 2px)", width: "calc(" + (100 / laneCount) + "% - 4px)" });
-                const blocks = placed.map(({ event, lane }) => {
+                const laneStyle = (lane, count = 1) => ({ left: "calc(" + (lane * (100 / count)) + "% + 2px)", width: "calc(" + (100 / count) + "% - 4px)" });
+                const blocks = placed.map(({ event, lane, group }) => {
                     const from = startDate(event), to = endDate(event);
-                    const top = (from.getHours() * 60 + from.getMinutes()) * (HOUR_PX / 60);
-                    const height = Math.max(18, ((to - from) / 60000) * (HOUR_PX / 60));
+                    const begin = from < day ? 0 : from.getHours() * 60 + from.getMinutes();
+                    const finish = to >= addDays(day, 1) ? 1440 : to.getHours() * 60 + to.getMinutes();
+                    const top = begin * (HOUR_PX / 60);
+                    const height = Math.max(18, (finish - begin) * (HOUR_PX / 60));
                     const dragging = ghost !== null && ghost.uid === event.uid;
                     const movable = canEdit && event.readOnly !== true;
                     return h("div", {
@@ -1039,7 +1057,7 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                         tabIndex: 0,
                         "data-uid": event.uid,
                         className: clsx(styles["dshc-slot"], eventClass(event), movable && styles.movable, dragging && styles.dragging, conflicted?.has(event) && styles.conflicted),
-                        style: Object.assign({ top: top + "px", height: height + "px" }, laneStyle(lane)),
+                        style: Object.assign({ top: top + "px", height: height + "px" }, laneStyle(lane, group.length)),
                         title: event.summary + " " + hhmm(from) + "\u2013" + hhmm(to) + (movable ? " · " + t("drag.moveTitle") : ""),
                         onPointerDown: (e) => beginDrag(event, e, "move"),
                         onKeyDown: (e) => onKeyDown(event, e),
@@ -1097,7 +1115,7 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
         }
         /** 议程视图：从今天起按天分组，最像「接下来要干什么」。 */
         function AgendaView(props) {
-            const { events, onPick, onCreateAt, conflicted, canCreate = true } = props;
+            const { anchor, events, onPick, onCreateAt, conflicted, canCreate = true } = props;
             const groups = [];
             const index = {};
             for (const event of sortForDisplay(events)) {
@@ -1110,7 +1128,7 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 groups[index[key]].items.push(event);
             }
             if (groups.length === 0)
-                return h(EmptyState, canCreate ? { title: t("state.empty"), action: h(Btn, { icon: "plus", variant: "primary", onClick: () => onCreateAt(new Date()) }, t("action.new")) } : { title: t("state.empty") });
+                return h(EmptyState, canCreate ? { title: t("state.empty"), action: h(Btn, { icon: "plus", variant: "primary", onClick: () => onCreateAt(anchor) }, t("action.new")) } : { title: t("state.empty") });
             return h("div", { className: styles["dshc-agenda"] }, groups.map((group) => h("div", { className: styles["dshc-daygroup"], key: group.key },
                 h("div", { className: styles["dshc-daylabel"] },
                     h("b", { "data-dsh-serif": "" }, formatDay(group.day)),
@@ -1130,7 +1148,7 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 return { start: isoOf(from), end: isoOf(addDays(from, 7)) };
             }
             if (view === "agenda") {
-                const from = startOfDay(new Date());
+                const from = startOfDay(anchor);
                 return { start: isoOf(from), end: isoOf(addDays(from, 30)) };
             }
             const first = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
@@ -1156,7 +1174,8 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
             const [state, setState] = useState({ loading: true, error: null, events: [], configured: true });
             useEffect(() => {
                 if (demo === true) {
-                    setState({ loading: false, error: null, events: demoEvents(), configured: true });
+                    setState({ loading: false, error: null, events: demoEvents().filter(event =>
+                        endDate(event) > new Date(range.start) && startDate(event) < new Date(range.end)), configured: true });
                     return () => { };
                 }
                 if (configured !== true) {
@@ -1870,6 +1889,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
             const appearance = useMemo(() => workbench ? calendarAppearance(layout, palette, dark ? "dark" : "light", dshStyle) : undefined,
                 [workbench, layout, palette, dark, dshStyle]);
             const [utility, setUtility] = useState(null);
+            const [appearanceOpen, setAppearanceOpen] = useState(false);
             const [importBusy, setImportBusy] = useState(false);
             const [availabilityBusy, setAvailabilityBusy] = useState(false);
             const [connectionBusy, setConnectionBusy] = useState(false);
@@ -1887,14 +1907,14 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
             const layerOpenRef = useRef(layerOpen);
             layerOpenRef.current = layerOpen;
             useEffect(() => {
-                if (!workbench || compact || readCalendarTourDone()) return undefined;
+                if (!workbench || compact || !configured || readCalendarTourDone()) return undefined;
                 const timer = setTimeout(() => {
                     if (!readCalendarTourDone() && !layerOpenRef.current) {
                         setTour({ open: true, step: 0, manual: false });
                     }
                 }, 280);
                 return () => clearTimeout(timer);
-            }, [workbench, compact]);
+            }, [workbench, compact, configured]);
             useEffect(() => {
                 if (layerOpen && tour.open) {
                     setTour(prev => ({ ...prev, open: false }));
@@ -2146,8 +2166,9 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 notify(calendarText('请先连接日历，再新建日程或查找空闲时段。', 'Connect a calendar before creating events or finding available time.'));
             };
             const notify = (text) => { setBanner(text); setTimeout(() => setBanner((current) => (current === text ? null : current)), 2200); };
-            const title = view === "week" ? formatWeekTitle(anchor) : view === "agenda" ? t("view.agenda") : formatMonthTitle(anchor);
-            const step = (delta) => setAnchor((current) => (view === "week" ? addDays(current, delta * 7) : addMonthShift(current, delta)));
+            const title = view === "week" ? formatWeekTitle(anchor) : view === "agenda"
+                ? calendarText(formatDay(anchor) + " 起 30 天", "30 days from " + formatDay(anchor)) : formatMonthTitle(anchor);
+            const step = (delta) => setAnchor((current) => (view === "week" ? addDays(current, delta * 7) : view === "agenda" ? addDays(current, delta * 30) : addMonthShift(current, delta)));
             const submit = async (form) => {
                 if (demo === true) {
                     setFormError(t("demo.banner"));
@@ -2167,6 +2188,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                         await api("update", Object.assign({ uid: form.uid }, fields));
                     setDraft(null);
                     setSelected(null);
+                    setUtility(null);
                     reload();
                     notify(form.uid === undefined ? calendarText("已创建", "Event created") : calendarText("已保存", "Event saved"));
                 }
@@ -2191,6 +2213,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                     reload();
                     setDraft(null);
                     setFormError(null);
+                    setUtility(null);
                     notify(calendarText("已删除", "Event deleted"));
                 }
                 catch (error) {
@@ -2276,24 +2299,26 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 items: VIEWS.map(value => ({ value, label: t("view." + value) })), value: view, onChange: selectView
             });
             const period = h("div", { className: styles.period },
-                view !== "agenda" ? h(Btn, { onClick: () => setAnchor(new Date()) }, t("action.today")) : null,
-                view !== "agenda" ? h(IconButton, { icon: "left", label: t("action.prev"), onClick: () => step(-1) }) : null,
-                view !== "agenda" ? h(IconButton, { icon: "right", label: t("action.next"), onClick: () => step(1) }) : null,
+                h(Btn, { onClick: () => setAnchor(new Date()) }, t("action.today")),
+                h(IconButton, { icon: "left", label: t("action.prev"), onClick: () => step(-1) }),
+                h(IconButton, { icon: "right", label: t("action.next"), onClick: () => step(1) }),
                 h("strong", { className: styles["dshc-monthhead"], "data-dsh-serif": "" }, title)
             );
             const refresh = demo
                 ? h(Btn, { onClick: () => setDemo(false) }, t("action.exitDemo"))
                 : h(IconButton, { icon: "refresh", label: t("action.refresh"), "aria-busy": data.loading || undefined, onClick: reload });
             const availabilityLabel = calendarText("找空闲时段", "Find available time");
-            const quickLabel = calendarText("日历快捷操作", "Calendar quick actions");
+            const quickLabel = calendarText("搜索日程或操作", "Search events and actions");
             const isDarwin = workbench && document.documentElement.dataset.platform === "darwin";
             const quickKey = isDarwin ? "⌘⇧K" : "Ctrl+Shift+K";
-            const compactQuickKey = isDarwin ? "⌘K" : "^K";
+            const compactQuickKey = isDarwin ? "⌘⇧K" : "Ctrl+Shift+K";
             const layoutOptions = workbench ? calendarLayoutOptions() : [];
             const selectLayout = value => { setLayout(value); storeCalendarPreference(CALENDAR_LAYOUT_KEY, value); };
             const selectPalette = value => { setPalette(value); storeCalendarPreference(CALENDAR_PALETTE_KEY, value); };
             const reviewConflicts = () => setUtility("conflicts");
-            const canCreate = !demo && configured !== null && !toolBusy && !readOnly;
+            const welcome = !demo && configured === false;
+            const canCreate = !demo && configured === true && !toolBusy && !readOnly;
+            const showStatus = (demo || (configured && calendarVisible)) && !data.loading && !data.error;
             const closeTour = (restoreFocus = false) => {
                 writeCalendarTourDone();
                 setTour(prev => ({ ...prev, open: false }));
@@ -2315,10 +2340,10 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 {
                     id: "layout",
                     selector: '[data-tour="calendar-layout"]',
-                    fallback: ".dsh-style-switcher",
+                    fallback: "[data-appearance-trigger]",
                     side: "bottom",
                     title: calendarText("Bento 默认布局 · 四种空间布局与 13 风格 / 8 字体", "Bento default layout · 4 layouts, 13 styles & 8 fonts"),
-                    desc: calendarText("工作台默认以 Bento 卡片风呈现，可在顶栏 1 键切换「原生 / 浮岛 / 聚光 / Bento」及 13 套视觉风格与 8 套字体；按 M / W / A 切换月、周或议程视图并支持周视图拖拽改期。", "Starts in the Bento card studio by default—switch Native / Island / Focus / Bento plus 13 styles & 8 fonts from the header, and press M / W / A for Month, Week (drag-to-reschedule), or Agenda views.")
+                    desc: calendarText("工作台默认以 Bento 卡片风呈现，可在顶栏「外观」里切换「原生 / 浮岛 / 聚光 / Bento」及 13 套视觉风格与 8 套字体；按 M / W / A 切换月、周或议程视图并支持周视图拖拽改期。", "Starts in the Bento card studio by default—switch Native / Island / Focus / Bento plus 13 styles & 8 fonts under Appearance, and press M / W / A for Month, Week (drag-to-reschedule), or Agenda views.")
                 },
                 {
                     id: "availability",
@@ -2340,7 +2365,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 }
             ];
             const commandActions = workbench ? [
-                ...(readOnly ? [] : [{ id: "create", key: "n", label: t("action.new"), run: startDraft, disabled: !canCreate }]),
+                ...(readOnly ? [] : [{ id: "create", key: "n", label: t("action.new"), run: startDraft, disabled: !canCreate && !welcome }]),
                 { id: "availability", key: "f", label: availabilityLabel, run: showAvailability, disabled: demo || configured === null },
                 { id: "conflicts", label: calendarText("查看日程冲突", "Review scheduling conflicts"), run: reviewConflicts, disabled: conflicts === 0 },
                 ...(readOnly ? [] : [{ id: "import", label: t("import.open"), run: () => setTool("import"), disabled: demo }]),
@@ -2381,15 +2406,15 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
             }
             const compactToolbar = compact ? h("header", { className: styles["dshc-toolbar"] },
                 h("h2", { className: styles["dshc-title"] }, t("section.title")),
-                tool === "schedule" ? period : null,
-                tool === "schedule" ? views : null,
+                tool === "schedule" && !welcome ? period : null,
+                tool === "schedule" && !welcome ? views : null,
                 h("span", { className: styles["dshc-spacer"] }),
                 h(StyleSwitcher, { style: dshStyle, font: dshFont, onChange: setDshStyle, onFontChange: setDshFont, lang: UI_LANG, compact: true }),
                 h(Btn, { disabled: configured === null || toolBusy, onClick: () => setConnOpen(true) }, t("conn.button")),
                 readOnly ? null : h(Btn, { disabled: demo || toolBusy, onClick: () => importOpen ? backToSchedule() : setTool("import") }, t("import.open")),
                 h(Btn, { disabled: demo || configured !== true || toolBusy, onClick: () => availabilityOpen ? backToSchedule() : showAvailability() }, availabilityLabel),
-                refresh,
-                readOnly ? null : h(Btn, { variant: "primary", disabled: demo || toolBusy, onClick: () => createAt(anchor) }, t("action.new"))
+                welcome ? null : refresh,
+                readOnly || demo || !configured ? null : h(Btn, { variant: "primary", disabled: !canCreate, onClick: startDraft }, t("action.new"))
             ) : null;
             const topbar = !compact ? h("header", { className: clsx(styles.topbar, "dsh-header"), "data-dsh-header": "" },
                 h("div", { className: clsx(styles.brand, "dsh-header-brand") },
@@ -2425,29 +2450,33 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                         "aria-label": quickLabel, title: quickLabel + " (" + quickKey + ")",
                         onClick: () => setUtility("commands"), "aria-keyshortcuts": "Control+Shift+K Meta+Shift+K"
                     }, h("kbd", { className: styles.triggerKey }, compactQuickKey)) : null,
-                    readOnly ? null : h(Btn, { variant: "primary", icon: "plus", "data-tour": "calendar-new-event", disabled: !canCreate, onClick: startDraft }, t("action.new")),
-                    h(StyleSwitcher, { style: dshStyle, font: dshFont, onChange: setDshStyle, onFontChange: setDshFont, lang: UI_LANG, compact: true }),
-                    workbench ? h(CalendarLayoutPicker, { layout, options: layoutOptions, onChange: selectLayout }) : null,
-                    workbench ? h(CalendarPalettePicker, { palette, dark, onChange: selectPalette }) : null
+                    workbench ? h(Btn, {
+                        "data-appearance-trigger": "", "aria-expanded": appearanceOpen,
+                        "aria-controls": viewId + "-appearance", onClick: () => setAppearanceOpen(open => !open)
+                    }, calendarText("外观", "Appearance")) : null,
+                    !workbench ? h(StyleSwitcher, { style: dshStyle, font: dshFont, onChange: setDshStyle, onFontChange: setDshFont, lang: UI_LANG, compact: true }) : null,
+                    readOnly || demo || !configured ? null : h(Btn, {
+                        variant: "primary", icon: "plus", "data-tour": "calendar-new-event", disabled: !canCreate, onClick: startDraft
+                    }, t("action.new"))
                 )
+            ) : null;
+            const appearanceBar = workbench && !compact && appearanceOpen ? h("div", {
+                className: styles.appearanceBar, role: "group", id: viewId + "-appearance",
+                "aria-label": calendarText("日历外观", "Calendar appearance")
+            },
+                h(StyleSwitcher, { style: dshStyle, font: dshFont, onChange: setDshStyle, onFontChange: setDshFont, lang: UI_LANG, compact: true }),
+                h(CalendarLayoutPicker, { layout, options: layoutOptions, onChange: selectLayout }),
+                h(CalendarPalettePicker, { palette, dark, onChange: selectPalette })
             ) : null;
 
             const renderCalendar = () => {
-                if (!demo && configured === false) {
-                    return h(EmptyState, {
-                        title: t("state.notConfigured"),
-                        action: h(React.Fragment, null,
-                            h(Btn, { variant: "primary", onClick: () => setConnOpen(true) }, t("conn.button")),
-                            h(Btn, { onClick: () => setDemo(true) }, t("action.demo"))
-                        )
-                    }, h("p", null, t("state.notConfiguredHint")));
-                }
                 if (configured === null || (data.loading && data.events.length === 0)) {
                     return h("div", { className: styles["dshc-grid"], role: "status", "aria-busy": true, "aria-label": t("state.loading") },
                         Array.from({ length: configured === null ? 7 : 14 }, (_, key) =>
                             h("div", { className: clsx(styles["dshc-skel"], "dsh-skeleton"), "data-dsh-skeleton": "rect", "data-animated": "true", key })));
                 }
-                const calendarProps = { anchor, events: visibleEvents, conflicted, onPick: openEvent, onCreateAt: createAt, canCreate: !readOnly };
+                const calendarProps = { anchor, events: visibleEvents, conflicted, onPick: openEvent,
+                    onDay: day => setUtility({ day }), onCreateAt: createAt, canCreate };
                 const calendar = view === "week"
                     ? h(WeekView, { ...calendarProps, onReschedule: demo || readOnly ? undefined : reschedule })
                     : view === "agenda" ? h(AgendaView, calendarProps) : h(MonthView, calendarProps);
@@ -2458,54 +2487,68 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                         : null;
                 return h(React.Fragment, null,
                     message ? h("p", { className: styles["dshc-emptyhint"], role: "status" }, message) : null,
-                    calendar
+                    !demo && view === "agenda" && (!calendarVisible || data.error) ? null : calendar
                 );
             };
-            const schedule = tool === "schedule" ? h(ScheduleLayout, {
+            const today = new Date();
+            const introduction = welcome ? h("div", { className: styles.welcome },
+                h("div", { className: styles.welcomeCard, "data-calendar-setup": "" },
+                    h("div", { className: styles.dateSheet, "aria-hidden": true },
+                        h("span", null, today.toLocaleDateString(UI_LANG === "en" ? "en-US" : "zh-CN", { month: "long" })),
+                        h("b", null, today.getDate()),
+                        h("small", null, weekDayLabel(isoWeekday(today) - 1))
+                    ),
+                    h(EmptyState, {
+                        title: t("state.notConfigured"),
+                        action: h(React.Fragment, null,
+                            h(Btn, { variant: "primary", onClick: () => setConnOpen(true) }, t("conn.button")),
+                            h(Btn, { onClick: () => { setAnchor(new Date()); setDemo(true); } }, t("action.demo"))
+                        )
+                    }, h("p", null, t("state.notConfiguredHint")))
+                ),
+                workbench ? h(__StardustPluginUpdatesFooter, { React, name: "dsh-calendar" }) : null
+            ) : null;
+            const schedule = tool !== "schedule" ? null : welcome ? introduction : h(ScheduleLayout, {
                 resizable: workbench && !compact,
                 rail: compact ? null : h(ScheduleRail, {
                     id: viewId + "-sidebar",
                     anchor, onPick: setAnchor, source, showing: calendarVisible, onVisibilityChange: setShowCalendar,
                     calendars: calendarRows, hiddenCalendars, onToggleCalendar: toggleCalendar,
-                    conflicts, overlap, workbench, loading: configured === null,
+                    conflicts, overlap, workbench, demo, showStatus, loading: configured === null,
                     onReviewConflicts: workbench ? reviewConflicts : undefined
                 })
             },
                 h("div", { className: styles.scheduleMain },
                     compact ? null : h("div", { className: styles.calendarToolbar }, period,
                         h("div", { className: styles.period, "data-tour": "calendar-views" }, views,
-                            workbench && conflicts > 0 ? h(Btn, {
-                                className: styles.toolbarConflicts, icon: "warning", onClick: reviewConflicts
-                            }, calendarText("查看日程冲突", "Review conflicts")) : null,
                             refresh)),
                     data.error && !demo && configured !== false ? h("div", { className: clsx(styles["dshc-alert"], styles.error), role: "alert" },
                         backendMessage(data.error) || t("error.load"),
                         h("span", { className: styles["dshc-spacer"] }),
                         h(Btn, { onClick: reload }, t("action.retry"))
                     ) : null,
-                    !compact ? h(TodayFocusRibbon, {
+                    !compact && showStatus ? h(TodayFocusRibbon, {
                         events: visibleEvents,
                         conflicts,
                         canCreate,
                         readOnly,
-                        configured,
                         demo,
                         onJumpToday: () => setAnchor(new Date()),
                         onOpenEvent: openEvent,
                         onReviewConflicts: reviewConflicts,
-                        onCreate: startDraft
+                        onCreate: () => createAt(new Date())
                     }) : null,
                     h("div", { className: styles.calendarSurface },
                         h("div", { id: viewId + "-" + view + "-panel", className: "dsh-tab-panel", role: "tabpanel", "aria-labelledby": viewId + "-" + view }, renderCalendar())
                     ),
-                    h("footer", { className: styles["dshc-footer"] },
+                    !demo && (!configured || data.error || data.loading || !calendarVisible) ? null : h("footer", { className: styles["dshc-footer"] },
                         h("span", null, t("count.events", { n: visibleEvents.length }) +
                             (visibleEvents.some(event => event.isOccurrence) ? " · " + t("count.occurrences", { n: visibleEvents.filter(event => event.isOccurrence).length }) : "")),
-                        workbench ? h(CalendarShortcutHints, { quickKey, canCreate: !readOnly }) : null,
+                        workbench ? h(CalendarShortcutHints, { quickKey, canCreate, demo }) : null,
                         compact && source ? h("span", null, t("conn.current", { summary: source })) : null
                     )
                 )
-            ) : null;
+            );
             const workspacePage = importOpen
                 ? h(IcsImportPanel, { onBusy: setImportBusy, onClose: backToSchedule, onConnection: () => setConnOpen(true), onImported: reload })
                 : availabilityOpen ? h(AvailabilityPanel, {
@@ -2528,7 +2571,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 tabIndex: workbench ? 0 : undefined, onKeyDown: workbench ? onWorkbenchKeyDown : undefined
             },
                 h("div", { className: styles["dshc-shell"] },
-                    topbar, compactToolbar,
+                    topbar, compactToolbar, appearanceBar,
                     banner ? h("div", { className: styles["dshc-alert"], role: "status" }, banner) : null,
                     undo && !readOnly ? h("div", { className: styles["dshc-undo"], role: "status", "data-window-drag-exclude": "" },
                         h("span", null, t("move.saved") + " · " + (undo.summary || "")),
@@ -2543,14 +2586,17 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 ),
                 !compact && !layerOpen && tour.open ? h(CoachmarkTour, {
                     rootRef,
-                    steps: tourSteps,
+                    steps: welcome ? [{
+                        id: "connect", selector: "[data-calendar-setup]", side: "bottom",
+                        title: t("state.notConfigured"), desc: t("state.notConfiguredHint")
+                    }, tourSteps[1]] : tourSteps,
                     step: tour.step,
                     manual: tour.manual,
                     style: dshStyle,
                     font: dshFont,
                     appearance,
                     lang: UI_LANG,
-                    activeKey: tool + ":" + view,
+                    activeKey: tool + ":" + view + ":" + welcome,
                     layout: tourLayout,
                     setLayout: setTourLayout,
                     onStep: (nextStep, isManual) => setTour({ open: true, step: nextStep, manual: Boolean(isManual) }),
@@ -2569,7 +2615,13 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                     draft, events: eventsWithMoves, busy, error: formError, source, original,
                     onCancel: closeDraft, onSubmit: submit, onDelete: remove, confirmDelete, setConfirmDelete
                 }) : null,
-                utility === "commands" ? h(CalendarCommands, { actions: commandActions, onClose: () => setUtility(null) }) : null,
+                utility?.day && !draft && !selected ? h(DayEvents, {
+                    day: utility.day, events: visibleEvents, conflicted, onPick: openEvent,
+                    onCreate: canCreate ? createAt : undefined, onClose: () => setUtility(null)
+                }) : null,
+                utility === "commands" ? h(CalendarCommands, {
+                    actions: commandActions, events: visibleEvents, onPick: openEvent, onClose: () => setUtility(null)
+                }) : null,
                 utility === "conflicts" ? h(CalendarConflicts, {
                     events: conflicted, onPick: openEvent, onClose: () => setUtility(null)
                 }) : null,

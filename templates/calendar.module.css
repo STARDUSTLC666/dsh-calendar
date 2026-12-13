@@ -355,7 +355,7 @@
 .recurring { --event-color: var(--dsw-alias-state-warn-primary); }
 .dshc-chip :global(.t), .dshc-slot-time, .dshc-more { font-size: 10px; color: var(--dsw-alias-label-secondary); }
 .dshc-chip :global(.t) { margin-inline-end: 4px; }
-.conflicted { outline: 1px dashed var(--dsw-alias-state-error-primary); outline-offset: -1px; }
+.conflicted { border-inline-start: 3px solid var(--dsw-alias-state-warn-primary); background: var(--dsw-alias-state-warn-tertiary); }
 
 .weekView { min-height: 300px; }
 .dshc-week {
@@ -1225,7 +1225,7 @@ button.focusConflictPill {
     gap: 4px;
   }
   .topbar .dshc-btn.commandTrigger { width: 28px; padding-inline: 0; }
-  .triggerKey, .shortcutHints, .dshc-btn.toolbarConflicts { display: none; }
+  .triggerKey, .shortcutHints { display: none; }
   .conflictCard .dshc-btn.conflictLink { display: flex; }
   .paletteChoices .dshc-btn.paletteSwatch { width: 17px; }
   .layoutFloating .workspacePanel { padding: 6px; }
@@ -1254,3 +1254,174 @@ button.focusConflictPill {
   .dshc-row { flex-wrap: wrap; }
   .dshc-name, .dshc-meta { white-space: normal; overflow-wrap: anywhere; }
 }
+
+/* Calendar setup and the appearance controls share the workbench's own tokens. */
+.welcome {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  padding: clamp(12px, 4cqi, 44px);
+  background: var(--dsw-alias-bg-layer-1);
+}
+.welcomeCard {
+  width: min(100%, 580px);
+  margin: auto;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: clamp(20px, 3cqi, 36px);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-panel, 16px);
+  background: var(--dsw-alias-bg-base);
+}
+.welcomeCard .w-empty { min-height: auto; min-width: 0; padding: 0; margin: 0; gap: 12px; }
+.welcomeCard .emptyIcon { display: none; }
+.welcomeCard h2 { font-size: 20px; line-height: 1.3; }
+.welcomeCard p { line-height: 1.7; }
+.welcomeCard .emptyActions { margin-top: 4px; gap: 8px; }
+.welcomeCard .dshc-btn { min-height: 36px; padding-inline: 14px; }
+.dateSheet {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 96px;
+  padding-bottom: 9px;
+  border-radius: var(--dsw-radius-lg, 12px);
+  overflow: hidden;
+  background: var(--dsw-alias-bg-layer-1);
+  border: 1px solid var(--dsw-alias-border-l2);
+  color: var(--dsw-alias-label-secondary);
+}
+.dateSheet span {
+  width: 100%;
+  background: var(--dsw-alias-state-business-primary);
+  color: white;
+  font-weight: 600;
+  padding: 4px;
+  text-align: center;
+}
+.dateSheet b { font-size: 36px; line-height: 1.2; color: var(--dsw-alias-label-primary); }
+.appearanceBar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-block-end: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+}
+.topActions [data-appearance-trigger][aria-expanded="true"] { color: var(--dsw-alias-state-business-primary); }
+.dayList, .searchEvent { display: grid; min-width: 0; }
+.dayList { gap: 6px; }
+.dayList .rowTrigger { padding: 10px; }
+.searchEvent { gap: 2px; padding-block: 4px; text-align: start; }
+.searchEvent small { font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.searchEvent, .dayList .dshc-name, .dayList .dshc-meta { white-space: normal; overflow-wrap: anywhere; }
+
+/* Use the width of the month itself, including after a sidebar resize. */
+.monthCanvas { container-type: inline-size; }
+.dshc-cell { position: relative; padding-top: 31px; }
+.dayTarget {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  padding: 5px 6px;
+  background: transparent;
+  border: 0;
+  border-radius: inherit;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.dayTarget:disabled { cursor: default; opacity: 1; }
+.dayCount { display: none; }
+.dshc-cell .dshc-chip, .dshc-more { position: relative; }
+.dshc-more, .dayCount {
+  color: var(--dsw-alias-state-business-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent);
+  border-radius: var(--dsw-radius-sm, 5px);
+  font: 600 11px/1.4 var(--dsh-font-body, system-ui);
+}
+.dshc-more { width: 100%; min-height: 24px; border: none; cursor: pointer; }
+.dshc-more:hover { background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 18%, transparent); }
+.out .dayTarget { color: var(--dsw-alias-label-tertiary); }
+@container (max-width: 480px) {
+  .monthCanvas .dshc-cell { min-height: 62px; padding: 0; }
+  .monthCanvas .dshc-chip, .monthCanvas .dshc-more { display: none; }
+  .dayTarget { flex-direction: column; align-items: center; padding: 6px 0; gap: 4px; }
+  .dayTarget .dshc-daynum { margin: 0; }
+  .dayCount { display: block; padding: 1px 5px; min-width: 22px; }
+  .layoutCards .monthCanvas .dshc-grid { gap: 3px; }
+}
+@container (max-width: 620px) {
+  .topbar > .topActions { flex: 1 1 auto; justify-content: end; margin-inline-start: auto; }
+  .topbar > [role="tablist"] { flex-basis: 100%; }
+  .brandMark { display: none; }
+  .appearanceBar { justify-content: start; padding: 6px 8px; }
+  .layoutCards .rail, .layoutCards .scheduleMain { margin: 6px 6px 0; }
+  .railScroll { padding-block: 6px; }
+  .railSection h2, .railSection .conflictCard { display: none; }
+  .railScroll:has(> .miniCalendar:only-child) { display: none; }
+  .rail:not(:has(.railSection, .railUpdates > *)) { display: none; }
+  .calendarToolbar { padding: 6px 8px; gap: 6px; }
+  .period { gap: 4px; }
+  .focusRibbon { gap: 6px; padding: 6px; }
+  .focusRight { flex-wrap: wrap; }
+  .layoutCards .calendarSurface { padding: 5px; }
+}
+@container (max-width: 500px) {
+  .welcomeCard { flex-direction: column; align-items: start; gap: 16px; }
+  .dateSheet { width: 66px; gap: 2px; padding-bottom: 4px; }
+  .dateSheet b { font-size: 24px; }
+  .dateSheet small { display: none; }
+}
+@media (pointer: coarse) {
+  .dshc-root .appearanceBar :global(.dsh-style-trigger),
+  .dshc-root .appearanceBar :global(.dsh-font-trigger), .dshc-more, .welcomeCard .dshc-btn { min-height: 40px; }
+  .topbar .dshc-btn.commandTrigger { min-width: 40px; }
+}
+/* DSH reserves a full row above the panel for its mobile navigation. */
+@media (max-width: 720px) {
+  .dshc-root[data-main="true"] { padding-inline-start: 0; }
+}
+@container (max-width: 760px) {
+  .monthCanvas .dshc-chip :global(.t) { display: none; }
+  .monthCanvas .dshc-cell { padding-inline: 3px; }
+  .monthCanvas .dshc-chip { padding-inline: 3px; }
+}
+@container (max-width: 930px) {
+  .triggerKey { display: none; }
+  .focusDateValue { display: none; }
+}
+@container (max-width: 620px) {
+  .railSection .calendarSource { margin-block: 0; }
+  .focusRibbon { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .focusRight { grid-column: 1 / -1; width: 100%; justify-content: space-between; }
+  .focusNextPill { justify-self: start; }
+  .layoutCards .rail .railScroll { padding-block: 2px; }
+  .dshc-monthhead { font-size: 13px; }
+}
+.deletePrompt {
+  margin: 0 0 10px;
+  max-height: 18vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  color: var(--dsw-alias-state-warn-label);
+}
+@media (pointer: coarse) {
+  .dialogFrame .dshc-btn { min-height: 40px; }
+  .dialogFrame .dshc-input { min-height: 40px; }
+}
+.hourAxis {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 5;
+  background: var(--dsw-alias-bg-base);
+}
+.dshc-daycol { min-height: calc(24 * 44px); }

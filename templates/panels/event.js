@@ -71,15 +71,12 @@ function EventForm({ draft, events, onCancel, onSubmit, busy, error, source, ori
         field("description", t("field.description"), h("textarea", {
             id: formId + "-description", className: styles["dshc-input"], value: form.description,
             onChange: event => patch({ description: event.target.value })
-        })),
-        confirmDelete && original ? h("p", { className: clsx(styles["dshc-alert"], styles.warn) },
-            t("confirm.delete", { name: original.summary }),
-            h(Btn, { variant: "ghost", disabled: busy, onClick: () => setConfirmDelete(false) },
-                calendarText("取消删除", "Cancel deletion"))) : null
+        }))
     );
-    const footer = h("div", { className: styles["dshc-actions"] },
+    const footer = confirmDelete && original ? h(DeleteConfirmation, { event: original, busy, setConfirmDelete, onDelete })
+        : h("div", { className: styles["dshc-actions"] },
         original ? h(CopyEventId, { uid: original.uid }) : null,
-        original ? h(DeleteEventButton, { event: original, busy, confirmDelete, setConfirmDelete, onDelete }) : null,
+        original ? h(DeleteEventButton, { busy, setConfirmDelete }) : null,
         original ? h("span", { className: styles["dshc-spacer"] }) : null,
         h(Btn, { variant: "ghost", onClick: onCancel, disabled: busy }, t("action.cancel")),
         h(Btn, { variant: "primary", icon: busy ? undefined : "check", onClick: () => onSubmit(form), disabled: busy || !canSave || confirmDelete, "aria-busy": busy }, busy ? "…" : t("action.save"))
@@ -106,10 +103,19 @@ function CopyEventId({ uid }) {
     }, copied ? t("action.copied") : t("action.copy"));
 }
 
-function DeleteEventButton({ event, busy, readOnly, confirmDelete, setConfirmDelete, onDelete }) {
-    return confirmDelete
-        ? h(Btn, { variant: "danger", icon: "trash", disabled: busy || readOnly, onClick: () => onDelete(event) }, t("action.confirmDelete"))
-        : h(Btn, { variant: "danger", icon: "trash", disabled: busy || readOnly, onClick: () => setConfirmDelete(true) }, t("action.delete"));
+function DeleteConfirmation({ event, busy, setConfirmDelete, onDelete }) {
+    return h("div", null,
+        h("p", { className: styles.deletePrompt, role: "alert" },
+            t(isRecurring(event) ? "confirm.deleteSeries" : "confirm.delete", { name: event.summary })),
+        h("div", { className: styles["dshc-actions"] },
+            h(Btn, { disabled: busy, onClick: () => setConfirmDelete(false) }, calendarText("取消删除", "Cancel deletion")),
+            h(Btn, { variant: "danger", icon: "trash", disabled: busy, onClick: () => onDelete(event) }, t("action.confirmDelete"))
+        )
+    );
+}
+
+function DeleteEventButton({ busy, readOnly, setConfirmDelete }) {
+    return h(Btn, { variant: "danger", icon: "trash", disabled: busy || readOnly, onClick: () => setConfirmDelete(true) }, t("action.delete"));
 }
 
 function EventReview({ event, onClose, onEdit, onDelete, busy, confirmDelete, setConfirmDelete, events, readOnly, demo }) {
@@ -127,15 +133,14 @@ function EventReview({ event, onClose, onEdit, onDelete, busy, confirmDelete, se
         ),
         h("dl", { className: styles["dshc-kv"] }, details.map(([label, value]) => h(React.Fragment, { key: label },
             h("dt", null, label), h("dd", null, value)
-        ))),
-        confirmDelete ? h("p", { className: clsx(styles["dshc-alert"], styles.warn) },
-            t(isRecurring(event) ? "confirm.deleteSeries" : "confirm.delete", { name: event.summary })) : null
+        )))
     );
     const showWriteActions = !readOnly || demo === true;
-    const footer = h("div", { className: styles["dshc-actions"] },
+    const footer = confirmDelete && !readOnly ? h(DeleteConfirmation, { event, busy, setConfirmDelete, onDelete })
+        : h("div", { className: styles["dshc-actions"] },
         h(CopyEventId, { uid: event.uid }),
         h("span", { className: styles["dshc-spacer"] }),
-        showWriteActions ? h(DeleteEventButton, { event, busy, readOnly, confirmDelete, setConfirmDelete, onDelete }) : null,
+        showWriteActions ? h(DeleteEventButton, { busy, readOnly, setConfirmDelete }) : null,
         showWriteActions ? h(Btn, { variant: "primary", onClick: () => onEdit(event), disabled: busy || readOnly }, t("action.edit")) : null
     );
     return h(Dlg, {

@@ -472,8 +472,8 @@ test('示例日历只读：详情可浏览，不能新建、编辑、删除或�
   t.after(async () => { await react.act(async () => root.unmount()); win.close(); });
   const button = (name) => [...container.querySelectorAll('button')].find(node => node.textContent.endsWith(name));
   await react.act(async () => { button('查看示例').click(); });
-  assert.match(container.textContent, /示例.*只读/);
-  assert.equal(button('新建日程').disabled, true);
+  assert.match(container.textContent, /只读示例/);
+  assert.equal(button('新建日程'), undefined);
   await react.act(async () => { button('产品评审会').click(); });
   assert.equal(button('编辑').disabled, true);
   assert.equal(button('删除').disabled, true);
@@ -574,14 +574,15 @@ test('月视图的日期格有完整可及名，今天带 aria-current', async (
   assert.equal(today.getAttribute('aria-current'), 'date');
 });
 
-test('未连接日历时「新建日程」不是死按钮：打开连接设置并说明原因', async () => {
+test('未连接时不显示误导的创建入口、冲突或空闲状态，可直接打开连接设置', async () => {
   const { react, reactDomClient, components, win } = await setup({ notConfigured: true });
   const { container, root } = await render(react, reactDomClient, react.createElement(components.CalendarPanel, {}));
   try {
-    await until(react, () => [...container.querySelectorAll('button')].some(node => node.textContent.trim() === '新建日程' && node.disabled === false), '可用的新建日程按钮');
-    const create = [...container.querySelectorAll('button')].find(node => node.textContent.trim() === '新建日程');
-    await react.act(async () => create.click());
-    assert.match(container.textContent, /请先连接日历/, '要告诉用户为什么没进新建表单');
+    await until(react, () => container.querySelector('[data-calendar-setup]'), '连接入口');
+    assert.doesNotMatch(container.textContent, /无时间冲突|时间空闲|新建日程|快速新建|已连接日历/);
+    const connect = container.querySelector('[data-calendar-setup] button');
+    assert.equal(connect.textContent.trim(), '连接设置');
+    await react.act(async () => connect.click());
     const modal = container.querySelector('.dshc-modal');
     assert.notEqual(modal, null, '要顺手把连接设置打开');
     assert.equal(modal.getAttribute('role'), 'dialog', '兜底对话框要有 dialog 语义');

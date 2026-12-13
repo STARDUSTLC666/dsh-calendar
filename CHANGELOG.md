@@ -1,5 +1,14 @@
 # 更新记录
 
+## 0.22.0 (2026-12-13)
+
+- 月视图点「+N」或有日程的日期可看当天完整列表，窄屏用数量代替截断的标题。取消编辑会回到当天列表，删除提示与确认按钮放在一起。
+- 未连接时可以直接连接日历或查看只读示例。风格、字体、布局和配色统一收进「外观」。日历隐藏、尚未加载或读取失败时不再显示空闲和冲突结论。
+- 顶栏搜索支持按标题或地点查找当前视图中的日程。议程从选中日开始，可以前后翻看 30 天。周视图自动定位到选中日，重叠时段独立分列，结束于午夜的日程不会多占次日。
+- Select a scheduled date or +N to see the entire day. Small calendars show counts. Cancelling an edit returns to that day, and delete confirmations stay next to the action.
+- Start with a connection or a read-only sample. Appearance groups styles, fonts, layouts and palettes. Hidden or unavailable calendars no longer claim your time is free.
+- Search visible events by title or location. Agenda starts on the selected day and steps through 30-day windows. Week view scrolls to the selected day, keeps independent events full width and clips overnight events to each day.
+
 ## 0.21.14 (2026-12-12)
 
 - 关闭快速创建时停止尚未开始的模型查询，不再把取消误报为没有可用模型。标题和地点达到长度限制时不截断 emoji 或扩展汉字。
